@@ -11,7 +11,30 @@
   <link rel="stylesheet" href="css/art-direction.css">
   <link rel="stylesheet" href="css/edge-masks.css">
 </head>
-<body data-scene="0">
+<body data-scene="0" class="is-loading">
+
+  <section class="prelude" id="prelude" aria-label="加载 Lethe">
+    <div class="prelude-card">
+      <svg class="prelude-orbit" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="47" class="prelude-ring"/>
+        <ellipse cx="60" cy="60" rx="51" ry="29" transform="rotate(-34 60 60)" class="prelude-ring"/>
+        <path class="prelude-orbit-trail" d="M60 13a47 47 0 0 1 45 33"/>
+        <path class="prelude-star" d="M60 37q2 20 21 23-19 3-21 23-2-20-21-23 19-3 21-23Z"/>
+        <circle cx="60" cy="13" r="2.5" class="prelude-orbit-point"/>
+      </svg>
+      <p class="prelude-kicker" lang="fr">Prélude</p>
+      <h1 class="prelude-title">Lethe</h1>
+      <p class="prelude-status" id="preludeStatus" role="status">正在准备图像、字体与音乐</p>
+      <div class="prelude-meter">
+        <progress id="preludeProgress" max="100" value="0" aria-label="资源加载进度"></progress>
+        <span id="preludePercent" aria-hidden="true">0%</span>
+      </div>
+      <button id="preludeRetry" class="btn ghost small" type="button" hidden>重新加载</button>
+      <noscript><p>请启用 JavaScript 后重新加载此页。</p></noscript>
+    </div>
+  </section>
+
+  <div id="experience" inert>
 
   <canvas id="fx" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
@@ -373,7 +396,8 @@
   <p class="hint" id="hint"></p>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <audio id="bgm" src="assets/audio/late-nights-in-osaka.mp3" loop preload="auto"></audio>
+  </div>
+  <audio id="bgm" data-src="assets/audio/late-nights-in-osaka.mp3" loop preload="auto"></audio>
   <script src="js/main.js"></script>
 </body>
 </html>

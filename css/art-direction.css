@@ -1,3 +1,33 @@
+body.is-loading #experience { opacity: 0; }
+.prelude {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center; overflow: auto;
+  padding: max(12px, env(safe-area-inset-top)) 20px max(12px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 41%, #172b50, #080f25 52%, #030714 88%);
+  color: #dceaff; text-align: center;
+}
+.prelude[hidden] { display: none; }
+.prelude-card { width: min(100%, 18rem); }
+.prelude-orbit { display: block; width: clamp(70px, 22dvh, 124px); margin: 0 auto .65rem; overflow: visible; }
+.prelude-ring { fill: none; stroke: #a7c8ff52; }
+.prelude-star { fill: #dceaff; filter: drop-shadow(0 0 8px #82b6ff); }
+.prelude-orbit-trail, .prelude-orbit-point { transform-origin: 60px 60px; animation: spinSelf 5s linear infinite; }
+.prelude-orbit-trail { fill: none; stroke: #a7c8ff9c; stroke-linecap: round; }
+.prelude-orbit-point { fill: #eef5ff; filter: drop-shadow(0 0 5px #82b6ff); }
+.prelude-kicker { margin: 0; color: #c9b47e; font: 400 .68rem/1.5 'Cinzel', Georgia, serif; letter-spacing: .45em; text-transform: uppercase; }
+.prelude-title { margin: .18rem 0 .85rem; font: 700 clamp(2rem, 9vw, 3.25rem)/1.12 'Cinzel Decorative', Georgia, serif; letter-spacing: .09em; }
+.prelude-status { margin: 0 0 .6rem; color: #c0d2f2; font: .8rem/1.5 var(--serif-cn); }
+.prelude-meter { display: grid; grid-template-columns: minmax(0, 1fr) 3ch; align-items: center; gap: .7rem; font-size: .7rem; font-variant-numeric: tabular-nums; }
+.prelude-meter progress { width: 100%; height: 3px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: #253653; }
+.prelude-meter progress::-webkit-progress-bar { background: #253653; }
+.prelude-meter progress::-webkit-progress-value { background: #b5d6ff; }
+.prelude-meter progress::-moz-progress-bar { background: #b5d6ff; }
+.prelude button { margin-top: .9rem; }
+.prelude.failed :is(.prelude-orbit-trail, .prelude-orbit-point) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .prelude :is(.prelude-orbit-trail, .prelude-orbit-point) { animation: none; }
+}
+
 /* The photograph stays intact; surrounding space belongs to the scene. */
 .scene { background: radial-gradient(ellipse at 50% 45%, #101f3c, #030714 78%); }
 .stage .scene .bg img, .stage .scene .bg-alt {
@@ -50,6 +80,7 @@ summary::-webkit-details-marker { display: none; }
 .scene-index .pager button { width: 100%; min-height: 38px; height: auto; padding: 7px 22px 7px 12px; text-align: left; border-radius: 9px; color: #c7d7f1; }
 .scene-index .pager button:is(:hover, :focus-visible, .active) { color: #fff; background: linear-gradient(105deg, #8bb3ef33, #394d8520); }
 .scene-index .pager button.done::after { top: 50%; right: 10px; transform: translateY(-50%); }
+.scene-index .pager button[aria-disabled="true"], .arrow[aria-disabled="true"] { opacity: .42; }
 .scene-index .pager::-webkit-scrollbar { width: 7px; }
 .scene-index .pager::-webkit-scrollbar-track { background: #0a1225; border-radius: 9px; margin-block: 8px; }
 .scene-index .pager::-webkit-scrollbar-thumb {

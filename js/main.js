@@ -27,6 +27,16 @@
     { type: 'inter', label: '·', aria: '城市夜景 Ville Nocturne' });
   var sequence = [0, 1, 2, 10, 3, 11, 4, 5, 6, 7, 8, 9];
   var CHAPTER_PAGE = { 1: 1, 2: 3, 3: 5, 4: 7, 5: 9 };
+  var gates = {
+    1: '先把至少一颗星拖入河中',
+    2: '先分别触碰桥上的两道剪影',
+    3: '先触碰雨窗上的蝴蝶',
+    11: '先轻触城市画面，播放星轨',
+    4: '先轻触电视屏幕',
+    7: '先唤醒全部四只水母'
+  };
+  var clearedGates = new Set();
+  var bridgeTouches = new Set();
 
   var state = {
     scene: 0,
@@ -636,6 +646,7 @@
     if (pg.type === 'inter') b.className = 'inter';
     if (pg.type === 'hero') b.className = 'inter';
     b.addEventListener('click', function () {
+      if (blockingGate(idx) !== undefined) { goTo(idx); return; }
       sceneIndex.open = false;
       sceneIndex.querySelector('summary').focus();
       goTo(idx);
@@ -643,6 +654,20 @@
     pager.appendChild(b);
     pagerBtns[idx] = b;
   });
+
+  function blockingGate(target) {
+    var position = sequence.indexOf(target);
+    if (position < 0) return;
+    return sequence.slice(0, position).find(function (idx) {
+      return gates[idx] && !clearedGates.has(idx);
+    });
+  }
+
+  function clearGate(idx) {
+    if (state.scene !== idx || clearedGates.has(idx)) return;
+    clearedGates.add(idx);
+    updateChrome();
+  }
 
   function markDone(n) {
     var pageIdx = CHAPTER_PAGE[n];
@@ -658,11 +683,13 @@
     document.body.dataset.scene = String(state.scene);
     pagerBtns.forEach(function (b, idx) {
       b.classList.toggle('active', state.scene === idx);
+      b.setAttribute('aria-disabled', String(blockingGate(idx) !== undefined));
     });
     arrowPrev.disabled = state.scene <= 0;
     arrowNext.disabled = state.scene === sequence[sequence.length - 1];
+    arrowNext.setAttribute('aria-disabled', String(blockingGate(sequence[sequence.indexOf(state.scene) + 1]) !== undefined));
 
-    var h = HINTS[state.scene] || '';
+    var h = (!clearedGates.has(state.scene) && gates[state.scene]) || HINTS[state.scene] || '';
     if (hintEl.dataset.text !== h) {
       hintEl.dataset.text = h;
       hintEl.style.opacity = '0';
@@ -699,7 +726,12 @@
   }
 
   function goTo(n) {
-    if (state.busy || n === state.scene || !scenes[n]) return;
+    if (document.body.classList.contains('is-loading') || state.busy || n === state.scene || !scenes[n]) return;
+    var blocker = blockingGate(n);
+    if (blocker !== undefined) {
+      toast(gates[blocker] + '，再继续');
+      return;
+    }
     var from = scenes[state.scene];
     var to = scenes[n];
     if (state.scene === 9) s5Guide.classList.remove('playing');
@@ -764,7 +796,7 @@
      ========================================================= */
   var heroEnter = $('#heroEnter');
   function enterFromHero() {
-    if (state.busy || state.scene !== 0) return;
+    if (document.body.classList.contains('is-loading') || state.busy || state.scene !== 0) return;
     if (!AudioFX.isOn()) setSound(true, true); /* first gesture: fade in BGM + SFX */
     AudioFX.open();
     var r = heroEnter.getBoundingClientRect();
@@ -904,6 +936,7 @@
         riverRipple(cx, cy, true);
         FX.burst(cx, cy, 18);
         showQuote(s1Quote, '「星沉入河中，像一封终于拆开的信。」', 4800);
+        clearGate(1);
         markDone(1);
         setTimeout(function () {
           star.style.left = '';
@@ -994,6 +1027,7 @@
 
   s2Moth.addEventListener('click', function () {
     state.butterflyClicks++;
+    clearGate(3);
     s2Moth.classList.remove('tapped');
     void s2Moth.offsetWidth;
     s2Moth.classList.add('tapped');
@@ -1043,6 +1077,7 @@
   var cityExposureTimer;
   $('.city-exposure-trigger').addEventListener('click', function () {
     if (state.scene !== 11) return;
+    clearGate(11);
     var cityScene = scenes[11];
     cityScene.classList.remove('exposing');
     void cityTrails.getBoundingClientRect();
@@ -1067,6 +1102,7 @@
   var i2GlitchTimer = 0;
 
   function tuneScreen() {
+    clearGate(4);
     i2Scene.classList.remove('transmitting');
     void i2Scene.offsetWidth;
     i2Scene.classList.add('transmitting');
@@ -1096,6 +1132,10 @@
     button.addEventListener('click', function () {
       var action = button.dataset.art;
       if (action === 'signal') { tuneScreen(); return; }
+      if (state.scene === 2 && (action === 'waiting' || action === 'leaving')) {
+        bridgeTouches.add(action);
+        if (bridgeTouches.size === 2) clearGate(2);
+      }
       var rect = button.getBoundingClientRect();
       var x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
       var note = artNotes[action];
@@ -1335,6 +1375,7 @@
         state.jellyAwake++;
         s4Count.textContent = '已唤醒 ' + state.jellyAwake + ' / ' + jellies.length;
         if (state.jellyAwake >= jellies.length) {
+          clearGate(7);
           showQuote(s4Quote, '「深水不语，却替人间记着每一个沉没的名字。」', 6200);
           markDone(4);
           AudioFX.chime();
@@ -1569,4 +1610,64 @@
   layoutScene2();
   layoutScene5();
   FX.setScene(0);
+
+  function prepareExperience() {
+    var prelude = $('#prelude');
+    var status = $('#preludeStatus');
+    var progress = $('#preludeProgress');
+    var retry = $('#preludeRetry');
+    var images = new Map();
+    $$('img[src]').forEach(function (img) { images.set(img.src, img); });
+    // These images are referenced by CSS or inserted only during an interaction.
+    ['assets/cutouts/star-rounded.svg', 'assets/icons/butterfly.svg'].forEach(function (src) {
+      var img = new Image();
+      img.src = src;
+      if (!images.has(img.src)) images.set(img.src, img);
+    });
+    var jobs = Array.from(images.values(), function (img) { return img.decode(); });
+    if (document.fonts) document.fonts.forEach(function (face) { jobs.push(face.load()); });
+
+    var audioSrc = bgmEl.dataset.src;
+    // Local files cannot be fetched from a file:// page; the media element can open them directly.
+    var audio = location.protocol === 'file:' ? Promise.resolve(audioSrc) : fetch(audioSrc).then(function (res) {
+      if (!res.ok) throw new Error('Audio request failed: ' + res.status);
+      return res.blob();
+    }).then(function (blob) { return URL.createObjectURL(blob); });
+    jobs.push(audio.then(function (src) {
+      return new Promise(function (resolve, reject) {
+        bgmEl.addEventListener('canplaythrough', resolve, { once: true });
+        bgmEl.addEventListener('error', reject, { once: true });
+        bgmEl.src = src;
+      });
+    }));
+
+    var complete = 0;
+    var finished = false;
+    var timer = setTimeout(function () { fail('加载超时，请重新加载。'); }, 45000);
+    function fail(message) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      prelude.classList.add('failed');
+      status.textContent = message;
+      retry.hidden = false;
+    }
+    retry.addEventListener('click', function () { location.reload(); });
+    Promise.all(jobs.map(function (job) {
+      return job.then(function () {
+        if (finished) return;
+        progress.value = Math.floor(++complete * 100 / jobs.length);
+        $('#preludePercent').textContent = progress.value + '%';
+      });
+    })).then(function () {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      prelude.hidden = true;
+      $('#experience').removeAttribute('inert');
+      document.body.classList.remove('is-loading');
+    }, function () { fail('部分资源未能加载，请重试。'); });
+  }
+
+  prepareExperience();
 })();
