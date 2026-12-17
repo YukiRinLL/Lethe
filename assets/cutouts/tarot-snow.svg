@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 180">
+  <defs>
+    <path id="ice-arm" d="M-2-3v-6l-5-4 2-2 3 2v-6h4v6l3-2 2 2-5 4v6Z"/>
+    <path id="bare-fir" d="M-2 1-1-51-4-46l-4 2 5-6 3-11 2 10 5 6-4-1-2-2v8l4 3 5 1-2 2-6-2v7l5 4 7 1-3 3-8-3 1 8 6 4 8 1-4 3-10-3L3 1ZM-1-42l-4 4-5 2 1 2 5-1 3-3Zm0 11-6 5-6 1 2 3 6-2 4-3Zm-1 13-6 4-9 2 3 3 8-2 4-3Z"/>
+  </defs>
+  <rect width="144" height="180" fill="#333d64"/>
+  <g stroke="#29293c" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#5d6c8a" stroke-width="1.65" d="M-3 117 13 105l13 1 17-9 16 7 13-2 20 6 23-9 15 5 17-9v60H-3Z"/>
+    <g transform="translate(72 31)" fill="#f3e4bc" stroke-width="1.2">
+      <use href="#ice-arm"/>
+      <use href="#ice-arm" transform="rotate(60)"/>
+      <use href="#ice-arm" transform="rotate(120)"/>
+      <use href="#ice-arm" transform="rotate(180)"/>
+      <use href="#ice-arm" transform="rotate(240)"/>
+      <use href="#ice-arm" transform="rotate(300)"/>
+      <path fill="#c6a266" d="m0-7 6 3v8l-6 3-6-3v-8Z"/>
+    </g>
+    <path fill="none" stroke="#f3e4bc" stroke-width="1.85" d="M10 17h.1m12 16h.1M9 54h.1m26 4h.1M42 18h.1m7 28h.1m49 5h.1m14-16h.1m16-15h.1m7 34h.1M111 77h.1m-76-4h.1M7 86h.1m122 1h.1m8 28h.1"/>
+    <path fill="none" stroke="#c6a266" stroke-width="1" d="m34 30-2 3m-11 13-2 3m26 15-1 3m54-47-1 3m27 23-2 3m-19 12-2 3m32 5-2 3m-32 11-1 3M18 66l-2 3m9 20-2 3m-9 8-1 3m106-3-2 3"/>
+
+    <path fill="#f3e4bc" stroke-width="1.9" d="M-3 136q20-12 44-8l31 3 31-5q23-4 44 7v50H-3Z"/>
+    <g fill="#29293c" stroke-width=".8">
+      <use href="#bare-fir" transform="translate(21 139) scale(.89 1.1)"/>
+      <use href="#bare-fir" transform="translate(125 142) scale(-.96 1.14)"/>
+      <use href="#bare-fir" transform="translate(9 135) scale(.53 .65)"/>
+    </g>
+    <path fill="none" stroke="#f3e4bc" stroke-width="1" d="m10 110 6-2m3-11 2-6m6 32 6 1m78-3 7-2m7-28 2 7m1 10 5 2"/>
+
+    <!-- Pointed portals, buttresses, and a steep bell tower. -->
+    <path fill="#c6a266" stroke-width="1.95" d="M32 141v-29l17-8 14 4V84h18v24l17-5 14 10v27l-14 5-26 2-26-2Z"/>
+    <path fill="#5d6c8a" stroke-width="1.35" d="m91 110 7-7 14 10v27l-14 5v-31Z"/>
+    <path fill="#a34b3d" stroke-width="1.85" d="M29 114 43 96h19l-9 10-21 8Zm59-17h13l14 17-12-1-13-9Z"/>
+    <path fill="#f3e4bc" stroke-width="1.1" d="m29 112 13-17 21-1-4 5-14 1-11 12Zm60-17h13l13 17-6-2-9-11-10 1Z"/>
+    <path fill="#c6a266" stroke-width="1.9" d="M62 106V78h20v28l-10-7Z"/>
+    <path fill="#a34b3d" stroke-width="1.9" d="M58 81 72 57l14 24Z"/>
+    <path fill="#f3e4bc" stroke-width="1.15" d="M58 81 72 57l14 24-5-2-9-16-9 17Z"/>
+    <path fill="none" stroke="#c6a266" stroke-width="1.25" d="M72 57v-5m-3 2h6"/>
+    <path fill="#333d64" stroke-width="1.25" d="M69 94v-5q0-3 3-5 3 2 3 5v5Zm-30 36v-8q0-4 4-6 4 3 4 6v8Zm60 0v-8q0-3 3-5 3 2 3 5v8Z"/>
+    <path fill="#c6a266" stroke-width="2" d="M51 143v-27l21-20 21 20v27l-21 4Z"/>
+    <path fill="#a34b3d" stroke-width="1.8" d="m47 117 25-24 25 24-5 2-20-19-20 19Z"/>
+    <path fill="#f3e4bc" stroke-width="1.1" d="m47 117 25-24 25 24-5-1-20-18-20 18Z"/>
+    <path fill="#f3e4bc" stroke-width="1.4" d="M59 146v-13q0-7 13-14 13 7 13 14v12l-13 3Z"/>
+    <path fill="#333d64" stroke-width="1.35" d="M64 146v-12q0-5 8-11 8 6 8 11v12l-8 2Z"/>
+    <circle cx="72" cy="111" r="4.5" fill="#a34b3d" stroke-width="1.25"/>
+    <path fill="none" stroke-width=".85" d="M72 107v8m-4-4h8m-4 20v15m-15-24 3-1m-5 8 4-1m-4 7 3 1m26-14 4 1m-2 6 4 1m-4 7 4 1m-26-7-4-2m24 1-4 2m-43 4 6 2 4-1m-2-28-4 1m64 22 5-1m-5 6 5-2m-47-44 4-1"/>
+    <path fill="#f3e4bc" stroke-width="1.2" d="m57 152 6-5 16-1 7 5-14 4Z"/>
+
+    <path fill="none" stroke="#5d6c8a" stroke-width="1.3" d="M1 151q16-9 34-6m-28 8 10-3m12 9q12-6 25-4m29 1q17 3 28-4m6-2 12-4m-24-5 9-2m-111 26q15-4 25-3m57 9q16-7 46-5m-16 5 16-2m7-10 6-2"/>
+    <path fill="#5d6c8a" stroke-width="1.55" d="M-3 176q17-6 29-4l18 4 14 7H-3Zm150-5-17 2-18 10h35Z"/>
+    <path fill="none" stroke-width=".8" d="m7 175-4 3m11-4-5 5m11-5-6 6m13-5-6 5m13-4-4 4m104-6-4 5m9-6-4 6"/>
+  </g>
+</svg>

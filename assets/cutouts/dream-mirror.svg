@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 108" fill="none">
+  <defs>
+    <pattern id="metal" width="2.55" height="2.55" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+      <path d="M0 0v2.55" stroke="#713f56" stroke-width=".62" opacity=".7"/>
+    </pattern>
+    <g id="scroll">
+      <path d="M78 17c-10-13-24-12-25-3-1 5 7 7 8 2 0-2-2-3-3-1m16 3c-7-6-16-14-22-9-6 5-3 12 2 14M51 20c-11-9-21-2-19 5 1 5 8 5 9 0 0-2-2-3-4-1m13 0c-8-4-13-6-16-2M46 36c-8-5-15-2-15 3 0 5 8 7 10 2 1-2-2-5-4-3M43 51c-8-2-13 1-14 7 0 5 7 7 10 3 2-3-1-6-4-4M44 60c-2 6-11 13-17 9-3-2-3-6-1-8M46 70c-6 2-10 8-8 12 2 5 9 3 9-1 0-2-2-4-4-3M52 79c-7 8-3 15 4 16 4 0 6-3 4-6-1-2-4-1-4 1m7-1c1 6 5 10 12 11"/>
+      <path d="M33 34c-7 0-10-4-10-9 6 1 10 4 10 9zm-4 19c-7-2-10-7-8-12 5 2 8 7 8 12zm8 23c-1 7-7 10-13 9 3-6 7-8 13-9zm12 12c-1 7-4 11-10 12 0-6 4-11 10-12z" fill="url(#metal)"/>
+      <path d="M26 29l5 4m-8 12 4 6m1 31 6-4m8 18 5-5m8-81 2 2m4-2 3 3m-29 6 3 1m-7 30 4-2m-3 19 4-1m3 9 5-4m7 20 3 2m13 3 4 1" stroke-width=".66"/>
+    </g>
+    <clipPath id="glass">
+      <ellipse cx="80" cy="54" rx="30" ry="32"/>
+    </clipPath>
+  </defs>
+  <g stroke="#713f56" stroke-linecap="round" stroke-linejoin="round" stroke-width=".9">
+    <use href="#scroll"/>
+    <use href="#scroll" transform="translate(160 0) scale(-1 1)"/>
+    <path d="M80 5c3 4 7 7 0 14-7-7-3-10 0-14zm0 84c2 5 8 7 0 15-8-8-2-10 0-15z" fill="url(#metal)" stroke-width="1.05"/>
+    <path d="M80 10v5m0 80v5" stroke-width=".8"/>
+    <path d="M118 54a38 39 0 1 0-76 0 38 39 0 1 0 76 0zm-8 0a30 32 0 1 0-60 0 30 32 0 1 0 60 0z" fill="url(#metal)" fill-rule="evenodd" stroke-width="1.22"/>
+    <ellipse cx="80" cy="54" rx="34" ry="35.5" stroke-width=".9"/>
+    <ellipse cx="80" cy="54" rx="35.7" ry="37.2" stroke-width="1.15" stroke-dasharray=".12 2.55"/>
+    <path d="M42 49q3 0 5 5-2 5-5 5-3-1-4-5 1-4 4-5zm76 0q3 0 4 5-1 4-4 5-3 0-5-5 2-5 5-5z" fill="#713f56" fill-opacity=".22"/>
+    <path d="M42 54h.1m76 0h.1" stroke-width="1.8"/>
+  </g>
+  <g clip-path="url(#glass)" stroke="#565474" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M48 49l30-29m-28 35 33-33m-32 38 18-18m27 36 16-17m-11 19 10-10" stroke-width=".62" opacity=".55"/>
+    <path d="M80 34c1 12 4 16 15 18-11 2-14 7-15 19-1-12-4-17-15-19 11-2 14-6 15-18z" stroke-width="1.05"/>
+    <path d="M80 45v15m-7-8h14m-19-9-2-2m28-2-3 4m-24 20 3-3m19 2 3 3" stroke-width=".68"/>
+    <path d="M50 68c10-2 16 5 26 6 10 2 20-2 32 0m-56-2c11 0 15 5 25 6 10 1 19-2 31 0m-47 1c14 5 24 4 40 2" stroke-width=".74"/>
+    <path d="M87 29h.1m5 4h.1m8 11h.1m2 7h.1m-5 9h.1m-35 5h.1m-5-8h.1m5-12h.1m14-14h.1m-5 40h.1m20 0h.1" stroke-width="1.35" opacity=".67"/>
+  </g>
+</svg>

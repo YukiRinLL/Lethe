@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030714">
+  <meta name="description" content="Lethe · Le Fleuve des Songes。一则关于月光、梦与遗忘的哥特夜谭。收起一张塔罗牌，沿遗忘之河走向地平线。">
+  <title>Lethe · Le Fleuve des Songes</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23060d24'/%3E%3Cpath d='M32 8l6.5 15.5L54 25l-12 10.5L45.5 52 32 43 18.5 52 22 35.5 10 25l15.5-1.5z' fill='%23dceaff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/art-direction.css">
+  <link rel="stylesheet" href="css/edge-masks.css">
+</head>
+<body data-scene="0">
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <details class="utility-menu">
+      <summary aria-label="设置">
+        <svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M10 2h4l.6 2.5 2 .9 2.2-1.4 2.8 2.8-1.4 2.2.9 2 2.5.6v4l-2.5.6-.9 2 1.4 2.2-2.8 2.8-2.2-1.4-2 .9-.6 2.5h-4l-.6-2.5-2-.9-2.2 1.4-2.8-2.8 1.4-2.2-.9-2-2.5-.6v-4l2.5-.6.9-2-1.4-2.2 2.8-2.8 2.2 1.4 2-.9z" transform="translate(1.2 -.2) scale(.9)"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </summary>
+      <div class="tools">
+      <button id="btnSound" class="tool" type="button" aria-label="开启或关闭声音与音乐" aria-pressed="false" title="声音与音乐">♪</button>
+      <button id="btnCrt" class="tool" type="button" aria-label="切换 CRT 滤镜" aria-pressed="false" title="CRT 滤镜">▤</button>
+      </div>
+    </details>
+  </header>
+
+  <main id="stage" class="stage">
+
+    <!-- ============ 0 · HERO ============ -->
+    <section class="scene hero active" data-scene="0" aria-label="开场">
+      <div class="bg hero-bg"><img decoding="async" src="assets/bg/1ff01b9aac570ce2775af46120c07c45.jpg" alt="双手捧着发光的星"></div>
+      <img decoding="async" class="hero-sigil" src="assets/cutouts/sigil.png" alt="" aria-hidden="true">
+      <div class="hero-content">
+        <span class="hero-kicker">✦ Une nuit en cinq veilles ✦</span>
+        <h1 class="hero-title"><em data-text="Lethe">Lethe</em></h1>
+        <p class="hero-script">Le Fleuve des Songes</p>
+        <p class="hero-sub">Un conte interactif · à écouter, à toucher, à perdre</p>
+        <button class="hero-enter" id="heroEnter" type="button">进入梦境 <i>✦</i></button>
+        <p class="hero-hint">轻触，开始漫游</p>
+      </div>
+    </section>
+
+    <!-- ============ 1 · LA RIVIÈRE ============ -->
+    <section class="scene" data-scene="1" aria-label="第一章 La Rivière">
+      <div class="bg"><img decoding="async" src="assets/bg/b3d1a2f43561b93b985091c6129781f3.jpg" alt="月夜湖面与树影"></div>
+      <div class="scene-head">
+        <span class="chap">Chapitre I</span>
+        <h2 data-text="La Rivière">La Rivière</h2>
+        <span class="title-gloss">河流</span>
+        <p class="sub">Où l'eau garde ses secrets</p>
+      </div>
+      <button class="river-glint" type="button" data-art="reflection" aria-label="拾起水面倒影">
+        <svg viewBox="0 0 220 80" aria-hidden="true">
+          <defs>
+            <radialGradient id="riverFeather" gradientTransform="translate(0 .17) scale(1 .66)">
+              <stop offset=".24" stop-color="white"/>
+              <stop offset="1" stop-color="white" stop-opacity="0"/>
+            </radialGradient>
+            <mask id="riverVeil" maskContentUnits="objectBoundingBox">
+              <rect width="1" height="1" fill="url(#riverFeather)"/>
+            </mask>
+          </defs>
+          <g mask="url(#riverVeil)">
+            <path class="river-shade" d="M48 18L90 16l39 3-17 4-43-1z M16 40l47-5 35 3-17 5-41 2z M101 49l33-5 59 4-24 4-46 2z M42 63l51-4 44 2-22 5-53 1z"/>
+            <path class="river-strands" d="M36 26q19-3 37 0m10 0q24-3 35-1m10 0 28-1m-99 12q23 1 36-2m11 0q20-4 39-1m11 0 25 2m-160 9 32 1m15 0q20-4 40-2m13 0q16-2 27 0m-76 13q21-3 36-1m11 0 31-2m9 1 31 2m-72 9 31-2"/>
+            <path class="river-strands river-flecks" d="M56 29h9m32-8h14m38 9h12m-91 9h9m37-2h17m27 5h14m-115 8h15m29 0h8m21-2h20m-88 13h13m51 0h7m37-2h12"/>
+          </g>
+        </svg>
+      </button>
+      <button class="s1-star draggable" id="s1Star" type="button" aria-label="拖动发光的星，投入水中">
+        <img decoding="async" src="assets/cutouts/star-rounded.svg" alt="" draggable="false">
+      </button>
+      <button class="s1-star draggable river-star-two" type="button" aria-label="拖动第二颗星，投入水中">
+        <img decoding="async" src="assets/cutouts/star-rounded.svg" alt="" draggable="false">
+      </button>
+      <button class="s1-star draggable river-star-three" type="button" aria-label="拖动第三颗星，投入水中">
+        <img decoding="async" src="assets/cutouts/star-rounded.svg" alt="" draggable="false">
+      </button>
+      <p class="s1-quote quote" id="s1Quote" aria-live="polite">「水面映着月亮，像一封还没有拆开的信。」</p>
+    </section>
+
+    <!-- ============ 2 · INTERLUDE I · LE PASSAGE ============ -->
+    <section class="scene inter" data-scene="2" aria-label="间奏一 Le Passage">
+      <div class="bridge-image">
+        <img decoding="async" src="assets/bg/0c693555228816cdf7ec2a4342abbed5.jpg" alt="桥上的两道剪影">
+        <svg class="bridge-people" viewBox="0 0 1093 1093" aria-label="桥上剪影互动">
+          <path data-art="waiting" role="button" tabindex="0" aria-label="触碰左边的剪影" d="M249 201 Q231 167 243 130 Q256 96 293 97 Q326 97 341 128 L334 160 L334 195 L310 211 L301 233 Q352 280 356 345 L365 396 Q397 409 391 443 L369 493 L348 511 L350 716 L342 780 L341 812 L369 844 L356 863 L319 858 L304 814 L303 784 L285 775 L262 820 L257 873 L231 895 L209 879 L212 819 L230 743 L231 669 L248 512 L228 493 L221 349 L224 260 Q226 224 249 201Z"/>
+          <path data-art="leaving" role="button" tabindex="0" aria-label="触碰右边的剪影" d="M684 266 L674 251 Q689 221 718 205 Q755 184 773 215 Q791 248 778 285 L766 297 Q810 306 817 350 L820 407 L808 538 L817 637 L840 726 L854 779 L857 857 L846 894 L814 896 L799 860 L784 785 L776 733 L756 687 L749 752 L752 819 L769 871 L769 907 L741 914 L719 893 L705 844 L695 787 L688 676 L681 585 L683 529 L650 517 L671 447 L683 357 L666 354 L653 326 L614 304 L585 298 L574 306 L572 294 L588 279 L626 288 L671 302 L707 305 L715 290 L700 284Z"/>
+        </svg>
+      </div>
+      <div class="scene-head">
+        <span class="chap">Interlude I</span>
+        <h2 data-text="Le Passage">Le Passage</h2>
+        <span class="title-gloss">过桥</span>
+        <p class="sub">Deux ombres, une lune, et la nuit qui écoute</p>
+      </div>
+      <p class="quote inter-quote show" id="i1Quote" aria-live="polite">「石桥上有两道影子，只有一道走到了对岸。」</p>
+    </section>
+
+    <section class="scene lunar" data-scene="10" aria-label="月相专章 Les Phases">
+      <div class="lunar-galaxy" aria-hidden="true">
+        <svg viewBox="0 0 900 900" focusable="false">
+          <defs>
+            <radialGradient id="galaxy-core">
+              <stop stop-color="#b4d4f8" stop-opacity=".58"/>
+              <stop offset=".26" stop-color="#769ae7" stop-opacity=".31"/>
+              <stop offset=".65" stop-color="#5556ad" stop-opacity=".17"/>
+              <stop offset="1" stop-color="#3b4a9c" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="galaxy-dust" x2="1" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#5389d5" stop-opacity="0"/>
+              <stop offset=".33" stop-color="#76a9ea" stop-opacity=".48"/>
+              <stop offset=".62" stop-color="#a69ee0" stop-opacity=".58"/>
+              <stop offset="1" stop-color="#7378bb" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="galaxy-blur" x="-15%" y="-18%" width="130%" height="136%">
+              <feGaussianBlur stdDeviation="16"/>
+            </filter>
+            <path id="galaxy-arm" d="M454 452 C475 419 523 424 548 463 C578 509 526 569 458 582 C344 605 250 518 256 415 C263 277 405 184 552 207 C690 228 763 352 747 479"/>
+            <g id="galaxy-grains" fill="currentColor">
+              <circle cx="293" cy="310" r="1.3"/><circle cx="342" cy="259" r="1"/>
+              <circle cx="367" cy="274" r="2"/><circle cx="414" cy="229" r="1.6"/>
+              <circle cx="431" cy="244" r=".9"/><circle cx="463" cy="216" r="1.2"/>
+              <circle cx="482" cy="240" r="1.8"/><circle cx="508" cy="232" r=".8"/>
+              <circle cx="529" cy="258" r="1.2"/><circle cx="563" cy="249" r="1.7"/>
+              <circle cx="597" cy="264" r=".9"/><circle cx="615" cy="287" r="1.3"/>
+              <circle cx="642" cy="302" r="2"/><circle cx="662" cy="332" r=".8"/>
+              <circle cx="654" cy="358" r="1.1"/><circle cx="693" cy="371" r="1.4"/>
+            </g>
+          </defs>
+          <g class="galaxy-wheel">
+            <ellipse cx="450" cy="450" rx="330" ry="276" fill="url(#galaxy-core)" transform="rotate(-24 450 450)"/>
+            <g fill="none" stroke="url(#galaxy-dust)" filter="url(#galaxy-blur)">
+              <use href="#galaxy-arm" stroke-width="53"/>
+              <use href="#galaxy-arm" stroke-width="37" transform="rotate(166 450 450)"/>
+              <use href="#galaxy-arm" stroke-width="22" transform="rotate(300 450 450)"/>
+            </g>
+            <g fill="none" stroke="url(#galaxy-dust)" opacity=".52">
+              <use href="#galaxy-arm" stroke-width="1.2" stroke-dasharray="1 4 2 7"/>
+              <use href="#galaxy-arm" stroke-width="2.4" stroke-dasharray=".5 7 2 11" transform="rotate(171 450 450)"/>
+              <use href="#galaxy-arm" stroke-width="1.6" stroke-dasharray="1 6" transform="rotate(297 450 450)"/>
+            </g>
+            <g class="galaxy-drift">
+              <use href="#galaxy-grains" color="#abcfff"/>
+              <use href="#galaxy-grains" color="#c5b6f0" transform="rotate(159 450 450)"/>
+              <use href="#galaxy-grains" color="#85a5ea" transform="translate(450 450) scale(.67) rotate(240) translate(-450 -450)"/>
+              <use href="#galaxy-grains" color="#9dbbef" transform="translate(450 450) scale(1.18) rotate(306) translate(-450 -450)"/>
+            </g>
+          </g>
+          <g class="galaxy-near" fill="#d0e0ff">
+            <circle cx="133" cy="291" r="1.4"/><circle cx="193" cy="172" r="1"/>
+            <circle cx="300" cy="145" r="1.5"/><circle cx="389" cy="168" r=".8"/>
+            <circle cx="568" cy="137" r="1.1"/><circle cx="701" cy="221" r="1.9"/>
+            <circle cx="783" cy="333" r="1.1"/><circle cx="742" cy="547" r="1.6"/>
+            <circle cx="657" cy="704" r="1.2"/><circle cx="544" cy="762" r=".8"/>
+            <circle cx="308" cy="738" r="1.8"/><circle cx="197" cy="629" r="1.1"/>
+            <circle cx="128" cy="477" r="1.7"/><circle cx="738" cy="648" r="1.1"/>
+          </g>
+        </svg>
+      </div>
+      <div class="scene-head">
+        <span class="chap">Étude lunaire</span>
+        <h2>Les Phases</h2>
+        <span class="title-gloss">月相</span>
+        <p class="sub">Atlas de la lumière absente</p>
+      </div>
+      <div class="lunar-plates">
+        <button class="phase-plate" id="s1Moon" type="button" aria-label="点亮或调暗满月" aria-pressed="false">
+          <img decoding="async" class="phase-full" src="assets/cutouts/moon.png" alt="">
+          <span>01 · PHASE <small>月相</small></span>
+        </button>
+        <button class="surface-plate" id="i1Moon" type="button" aria-label="放大或还原月面" aria-pressed="false">
+          <span class="surface-window"><img decoding="async" src="assets/bg/06db52fd03086fead850fd6374d70d45.jpg" alt="月面上的陨石坑与明暗交界"></span>
+          <span>02 · SURFACE <small>月面</small></span>
+        </button>
+      </div>
+      <p class="quote lunar-quote show" id="lunarQuote" aria-live="polite">「缺去的光，仍在月亮的另一面。」</p>
+    </section>
+
+    <!-- ============ 3 · PAPILLON DE PLUIE ============ -->
+    <section class="scene" data-scene="3" aria-label="第二章 Papillon de Pluie">
+      <div class="bg"><img decoding="async" src="assets/bg/4262ab09204abeeed3670acfe8cd36c7.jpg" alt="雨夜窗上的蓝色蝴蝶"></div>
+      <div class="scene-head">
+        <span class="chap">Chapitre II</span>
+        <h2 data-text="Papillon de Pluie">Papillon de Pluie</h2>
+        <span class="title-gloss">雨窗蝶影</span>
+        <p class="sub">Une aile contre la vitre de la nuit</p>
+      </div>
+      <button class="s2-butterfly" id="s2Moth" type="button" aria-label="轻触窗上的蝴蝶"></button>
+      <p class="s2-quote quote show" id="s2Quote" aria-live="polite">「雨敲着窗，蝶翼的蓝像从彩绘玻璃上落下来的一片。」</p>
+      <button class="art-touch rain-glint" type="button" data-art="glass" aria-label="擦亮窗角"></button>
+    </section>
+
+    <!-- ============ NIGHT CITY · LONG EXPOSURE ============ -->
+    <section class="scene inter city-scene" data-scene="11" aria-label="城市夜景 Ville Nocturne">
+      <div class="bg"><img decoding="async" src="assets/bg/e3a28109efac6f3e64f7c916f4a691ce.jpg" alt="蓝色夜城里沿弧线拖长的灯迹"></div>
+      <svg class="city-trails" id="cityTrails" viewBox="0 0 1170 1170" aria-hidden="true" focusable="false"></svg>
+      <div class="scene-head">
+        <span class="chap">Pose longue</span>
+        <h2 data-text="Ville Nocturne">Ville Nocturne</h2>
+        <span class="title-gloss">城市夜景</span>
+        <p class="sub">Les lampes tournent, la ville demeure.</p>
+      </div>
+      <button class="city-exposure-trigger" type="button" aria-label="播放城市星轨拖影"></button>
+      <p class="quote inter-quote show" id="cityQuote" aria-live="polite">「楼群没有移动，灯火却走了一段路。」</p>
+    </section>
+
+    <!-- ============ 4 · INTERLUDE II · L'ÉCRAN ============ -->
+    <section class="scene inter" data-scene="4" aria-label="间奏二 L'Écran">
+      <div class="screen-print">
+        <img decoding="async" src="assets/bg/Image_1797406433064_969.jpg" alt="旧电视屏幕里的发光剪影">
+        <button class="i2-screen" type="button" data-art="signal" aria-label="调谐电视屏幕">
+          <span class="i2-signal" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="scene-head">
+        <span class="chap">Interlude II</span>
+        <h2 data-text="L'Écran">L'Écran</h2>
+        <span class="title-gloss">旧屏幕</span>
+        <p class="sub">Un message arrivé trop tard</p>
+      </div>
+      <p class="quote inter-quote show" id="i2Quote" aria-live="polite">「旧屏幕亮起的时候，往事便有了重影。」</p>
+    </section>
+
+    <!-- ============ 5 · LES SONGES ============ -->
+    <section class="scene" data-scene="5" aria-label="第三章 Les Songes">
+      <div class="bg"><img decoding="async" src="assets/bg/2444d265d59b71b8f98740aaa193b34c.jpg" alt="深蓝星云"></div>
+      <img decoding="async" class="s3-rosette" src="assets/cutouts/rosette.png" alt="" aria-hidden="true">
+      <div class="scene-head">
+        <span class="chap">Chapitre III</span>
+        <h2 data-text="Les Songes">Les Songes</h2>
+        <span class="title-gloss">梦签</span>
+        <p class="sub">Six arcanes dans la nuit</p>
+      </div>
+      <button class="s3-draw btn ghost small" id="btnDraw" type="button">✦ 抽取一张梦签</button>
+      <div class="s3-deck" id="deckWrap">
+        <div class="card-track" id="cardTrack"></div>
+      </div>
+      <div class="s3-dots" id="cardDots" aria-hidden="true"></div>
+      <p class="s3-quote quote" id="s3Quote" aria-live="polite"></p>
+    </section>
+
+    <!-- ============ 6 · INTERLUDE III · TRIPTYQUE ============ -->
+    <section class="scene inter inter-triptych" data-scene="6" aria-label="间奏三 Les Plis">
+      <div class="i3-bg" aria-hidden="true"></div>
+      <div class="scene-head">
+        <span class="chap">Interlude III</span>
+        <h2 data-text="Les Plis">Les Plis</h2>
+        <span class="title-gloss">夜的折页</span>
+        <p class="sub">Quatre fenêtres pliées dans le noir</p>
+      </div>
+      <div class="tri-grid" id="triGrid"></div>
+      <p class="quote inter-quote show" id="i3Quote" aria-live="polite">「把夜折成几页，每一页都藏着一处亮着的窗。」</p>
+    </section>
+
+    <!-- ============ 7 · L'ABÎME ============ -->
+    <section class="scene" data-scene="7" aria-label="第四章 L'Abîme">
+      <div class="bg"><img decoding="async" src="assets/bg/b227d30645e1362385a6ae25b740bf55.jpg" alt="蓝色深海中漂浮的水母"></div>
+      <div class="scene-head">
+        <span class="chap">Chapitre IV</span>
+        <h2 data-text="L'Abîme">L'Abîme</h2>
+        <span class="title-gloss">深海</span>
+        <p class="sub">Ce que les profondeurs retiennent</p>
+      </div>
+      <div class="s4-count" id="s4Count">已唤醒 0 / 4</div>
+      <div class="jellies">
+        <button class="jelly j1" type="button" data-jelly aria-label="触碰水母">
+          <img decoding="async" src="assets/cutouts/jelly1.png" alt="" draggable="false">
+        </button>
+        <button class="jelly j2" type="button" data-jelly aria-label="触碰水母">
+          <img decoding="async" src="assets/cutouts/jelly2.png" alt="" draggable="false">
+        </button>
+        <button class="jelly j3" type="button" data-jelly aria-label="触碰水母">
+          <img decoding="async" src="assets/cutouts/jelly3.png" alt="" draggable="false">
+        </button>
+        <button class="jelly j4" type="button" data-jelly aria-label="触碰水母">
+          <img decoding="async" src="assets/cutouts/jelly1.png" alt="" draggable="false">
+        </button>
+      </div>
+      <p class="s4-quote quote" id="s4Quote" aria-live="polite">「深水不语，却替人间记着每一个沉没的名字。」</p>
+      <svg class="ocean-flow" viewBox="0 0 960 360" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="current-light" x1="0" y1="260" x2="960" y2="90" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#244eac" stop-opacity="0"/><stop offset=".24" stop-color="#4d8bf5" stop-opacity=".36"/>
+            <stop offset=".52" stop-color="#a5e8ff" stop-opacity=".76"/><stop offset=".76" stop-color="#9c9dff" stop-opacity=".45"/>
+            <stop offset="1" stop-color="#335bea" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="current-veil" x1=".15" y1="0" x2=".78" y2="1">
+            <stop stop-color="#5586ec" stop-opacity="0"/><stop offset=".53" stop-color="#74aaff" stop-opacity=".28"/>
+            <stop offset="1" stop-color="#86daff" stop-opacity="0"/>
+          </linearGradient>
+          <path id="current-spine" d="M0 261C174 302 244 129 410 142S639 265 789 164Q881 105 960 112" pathLength="1"/>
+        </defs>
+        <g class="current-ribbon">
+          <path fill="url(#current-veil)" d="M0 261C174 302 244 129 410 142S639 265 789 164Q881 105 960 112C866 94 837 171 776 203 621 284 539 179 403 180 231 181 165 321 0 261Z"/>
+          <g fill="none" stroke="url(#current-light)">
+            <use href="#current-spine" stroke-width="2"/>
+            <path d="M0 264C175 310 246 139 407 151S635 269 786 169Q884 104 960 118M0 268C175 317 244 155 405 164S630 274 782 179Q879 113 960 120M0 273C177 324 238 173 404 176S625 280 776 193Q873 119 960 124" stroke-width=".8" opacity=".57"/>
+            <use class="current-sweep" href="#current-spine" stroke-width="3.1" stroke-linecap="round"/>
+          </g>
+        </g>
+        <g class="current-ribbon current-ribbon-far">
+          <path fill="url(#current-veil)" d="M0 149C165 191 234 285 389 223S599 63 764 120Q871 160 960 70C900 158 850 174 758 143 601 91 539 198 393 250 236 304 159 213 0 149Z"/>
+          <path fill="none" stroke="url(#current-light)" stroke-width="1.4" d="M0 149C165 191 234 285 389 223S599 63 764 120Q871 160 960 70M0 154C163 200 238 290 392 233S596 73 761 129Q864 171 960 76"/>
+        </g>
+      </svg>
+      <button class="current-glint" type="button" data-art="current" aria-label="拨动深海洋流" aria-pressed="false"></button>
+    </section>
+
+    <!-- ============ 8 · INTERLUDE IV · DERNIÈRE VEILLE ============ -->
+    <section class="scene inter" data-scene="8" aria-label="间奏四 Dernière Veille">
+      <div class="bg"><img decoding="async" src="assets/bg/b74976963f9a5b643ac45d60d064295c.jpg" alt="车窗外的深蓝夜色与远处的一道横光"></div>
+      <div class="scene-head">
+        <span class="chap">Interlude IV</span>
+        <h2 data-text="Dernière Veille">Dernière Veille</h2>
+        <span class="title-gloss">最后一夜</span>
+        <p class="sub">Ce que la main garde sans le dire</p>
+      </div>
+      <button class="i4-plate" id="i4Plate" type="button" aria-label="轻触相片，收下未寄出的那句话">
+        <img decoding="async" src="assets/bg/dd9da7ade349e39862b4477e360d5e25.jpg" alt="蓝色微光里的手">
+        <span class="i4-caption">Jamais envoyée · 未寄出</span>
+      </button>
+      <p class="quote inter-quote show" id="i4Quote" aria-live="polite">「车窗外的蓝，像一封没有地址的信。」</p>
+      <button class="art-touch car-glint" type="button" data-art="window" aria-label="触碰车窗外远处的一道光" aria-pressed="false"></button>
+    </section>
+
+    <!-- ============ 9 · LA LONGUE NUIT ============ -->
+    <section class="scene" data-scene="9" aria-label="第五章 La Longue Nuit">
+      <div class="bg"><img decoding="async" src="assets/bg/05ee7a6a2113bea235c09084bf841dc5.jpg" alt="黑猫凝望蓝色夜海"></div>
+      <img decoding="async" class="bg-alt" src="assets/bg/1fc9ab0a69f9b2c714133e99f2b1e3ac.jpg" alt="" aria-hidden="true">
+      <div class="scene-head">
+        <span class="chap">Chapitre V</span>
+        <h2 data-text="La Longue Nuit">La Longue Nuit</h2>
+        <span class="title-gloss">长夜</span>
+        <p class="sub">Une dernière étoile à rendre à l’horizon</p>
+      </div>
+      <div class="s5-stars" id="s5Stars" aria-hidden="true"></div>
+      <div class="s5-slot" id="s5Slot" aria-hidden="true"><img decoding="async" src="assets/cutouts/crescent.png" alt=""></div>
+      <svg class="s5-guide" id="s5Guide" aria-hidden="true" focusable="false">
+        <path class="s5-guide-line" pathLength="1"/>
+        <path class="s5-guide-tip"/>
+      </svg>
+      <button class="s5-cat" id="s5Cat" type="button" aria-label="轻触猫的背影"></button>
+      <img decoding="async" class="s5-halo" id="s5Halo" src="assets/cutouts/halo.png" alt="" aria-hidden="true">
+      <button class="s5-star draggable" id="s5Star" type="button" aria-label="拖动最后一颗星，把它放回地平线">
+        <img decoding="async" src="assets/cutouts/star-rounded.svg" alt="" draggable="false">
+      </button>
+      <p class="s5-quote quote show" id="s5Quote" aria-live="polite">「它什么也不问，只替我记得。」</p>
+      <div class="s5-ending" id="s5Ending" aria-hidden="true">
+        <p class="s5-ending-title">Au bout du fleuve</p>
+        <p class="s5-ending-text">你已走到遗忘之河的尽头。<br>饮下河水，往事便不再随你上岸。<br>你想留下的那一点光，已在地平线上。</p>
+        <button class="btn ghost small" id="btnReplay" type="button">再走一遍 ↺</button>
+      </div>
+    </section>
+
+  </main>
+
+  <button class="arrow prev" id="arrowPrev" type="button" aria-label="上一段">‹</button>
+  <button class="arrow next" id="arrowNext" type="button" aria-label="下一段">›</button>
+  <details class="scene-index" id="sceneIndex">
+    <summary>章节</summary>
+    <nav class="pager" id="pager" aria-label="章节导航"></nav>
+  </details>
+  <p class="hint" id="hint"></p>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <audio id="bgm" src="assets/audio/late-nights-in-osaka.mp3" loop preload="auto"></audio>
+  <script src="js/main.js"></script>
+</body>
+</html>
