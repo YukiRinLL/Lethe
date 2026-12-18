@@ -28,8 +28,38 @@
     { type: 'inter', label: '·', aria: '城市夜景 Ville Nocturne' },
     { type: 'inter', label: '·', aria: '岸灯 La Lampe du Rivage' },
     { type: 'inter', label: '·', aria: '屋顶守夜人 Le Veilleur des Toits' },
-    { type: 'inter', label: '·', aria: '迟到的讯息 Le Message' });
-  var sequence = [0, 1, 2, 10, 3, 11, 4, 14, 5, 6, 7, 8, 12, 13, 9];
+    { type: 'inter', label: '·', aria: '迟到的讯息 Le Message' },
+    { type: 'inter', label: '·', aria: '记忆房间 La Chambre' });
+  var ROOM = 15;
+  var roomStops = [
+    { name: '窗户', pages: [1, 2, 10], hit: [.18, .18, .18, .19], foot: [.24, .50] },
+    { name: '蝴蝶标本', pages: [3], hit: [.455, .105, .068, .09], foot: [.435, .51] },
+    { name: '旧电视', pages: [11, 4, 14], hit: [.629, .28, .115, .15], foot: [.63, .51] },
+    { name: '塔罗桌', pages: [5, 6], hit: [.435, .311, .188, .146], foot: [.48, .51] },
+    { name: '水母瓶', pages: [7], hit: [.531, .106, .054, .11], foot: [.548, .51] },
+    { name: '台灯', pages: [8, 12], hit: [.262, .294, .055, .117], foot: [.275, .50] },
+    { name: '黑猫', pages: [13], hit: [.138, .317, .083, .085], foot: [.2, .50] },
+    { name: '门', pages: [9], hit: [.919, .783, .105, .27], foot: [.831, .815] },
+    { name: '功能机', pages: [14], hit: [.734, .291, .046, .126], foot: [.735, .51], optional: true },
+    { name: '月相仪', pages: [10], hit: [.077, .55, .08, .118], foot: [.185, .60], optional: true },
+    { name: '床', pages: [6], hit: [.876, .40, .116, .29], foot: [.79, .62], optional: true }
+  ];
+  var sequence = [0, ROOM, 1, 2, 10, 3, 11, 4, 14, 5, 6, 7, 8, 12, 13, 9];
+  var roomRoute = [];
+  // Contours traced against room.png, in the same order as the furniture stops.
+  var roomContours = [
+    'M167 69H382V117H405V287H165Z',
+    'M650 57H754V145H650Z',
+    'M875 222L893 205H950L930 166L938 158L966 192L1009 157L1017 165L991 203H1034L1054 222V375H873Z',
+    'M516 259L534 247H802L824 263V399L811 409H525L513 395Z',
+    'M795 48H837L858 67V138L843 151H791L776 136V68Z',
+    'M386 242H417L435 272L438 295L426 307H407V327L427 338V352H375V338L391 327V307H374L361 297L363 274Z',
+    'M148 341L158 323L180 308L206 302L211 275L226 281L239 277L255 269L259 300L250 319L260 343L246 355H166Z',
+    'M1321 951V729Q1321 651 1408 639Q1491 638 1504 730V951Z',
+    'M1097 263L1107 251H1128V228H1138V252L1154 264V353L1145 363H1100Z',
+    'M107 498H126V507Q155 507 169 539V556L152 572L130 584V601L144 607V619H89V607L105 601V584L83 574L66 557V540Q79 512 107 507Z',
+    'M1243 253L1265 235L1287 245H1407L1429 233L1450 251V598H1238V360Z'
+  ];
   var CHAPTER_PAGE = { 1: 1, 2: 3, 3: 5, 4: 7, 5: 9 };
   var gates = {
     1: '先把至少一颗星拖入河中',
@@ -650,6 +680,8 @@
   var hintEl = $('#hint');
   var arrowPrev = $('#arrowPrev');
   var arrowNext = $('#arrowNext');
+  var roomReturn = $('#roomReturn');
+  var pageReady = new Set();
 
   var pagerBtns = [];
   var sceneIndex = $('#sceneIndex');
@@ -663,21 +695,18 @@
     if (pg.type === 'inter') b.className = 'inter';
     if (pg.type === 'hero') b.className = 'inter';
     b.addEventListener('click', function () {
-      if (blockingGate(idx) !== undefined) { goTo(idx); return; }
       sceneIndex.open = false;
       sceneIndex.querySelector('summary').focus();
-      goTo(idx);
+      var stop = roomStops.find(function (item) { return !item.optional && item.pages.includes(idx); });
+      goTo(idx, stop ? stop.pages : []);
     });
     pager.appendChild(b);
     pagerBtns[idx] = b;
   });
 
   function blockingGate(target) {
-    var position = sequence.indexOf(target);
-    if (position < 0) return;
-    return sequence.slice(0, position).find(function (idx) {
-      return gates[idx] && !clearedGates.has(idx);
-    });
+    return roomRoute.includes(target) && roomRoute.indexOf(target) > roomRoute.indexOf(state.scene) &&
+      gates[state.scene] && !clearedGates.has(state.scene);
   }
 
   function clearGate(idx) {
@@ -686,10 +715,17 @@
     updateChrome();
   }
 
+  function signalPageReady() {
+    if (pageReady.has(state.scene)) return;
+    pageReady.add(state.scene);
+    updateChrome();
+  }
+
   function markDone(n) {
     var pageIdx = CHAPTER_PAGE[n];
     if (!pageIdx || state.done[pageIdx]) return;
     state.done[pageIdx] = true;
+    if (state.scene === pageIdx) signalPageReady();
     var b = pagerBtns[pageIdx];
     if (b) b.classList.add('done');
     toast('已收集一段记忆 ✦');
@@ -700,11 +736,17 @@
     document.body.dataset.scene = String(state.scene);
     pagerBtns.forEach(function (b, idx) {
       b.classList.toggle('active', state.scene === idx);
-      b.setAttribute('aria-disabled', String(blockingGate(idx) !== undefined));
+      if (state.scene === idx) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
-    arrowPrev.disabled = state.scene <= 0;
-    arrowNext.disabled = state.scene === sequence[sequence.length - 1];
-    arrowNext.setAttribute('aria-disabled', String(blockingGate(sequence[sequence.indexOf(state.scene) + 1]) !== undefined));
+    var step = roomRoute.indexOf(state.scene);
+    arrowPrev.disabled = step <= 0;
+    arrowNext.disabled = state.scene !== 0 && (step < 0 || step >= roomRoute.length - 1);
+    arrowNext.setAttribute('aria-disabled', String(!!blockingGate(roomRoute[step + 1])));
+    roomReturn.hidden = state.scene === 0 || state.scene === ROOM;
+    var ready = clearedGates.has(state.scene) || pageReady.has(state.scene);
+    arrowNext.classList.toggle('page-ready', ready && !arrowNext.disabled && !blockingGate(roomRoute[step + 1]));
+    roomReturn.classList.toggle('page-ready', ready && arrowNext.disabled && !roomReturn.hidden);
 
     var h = (!clearedGates.has(state.scene) && gates[state.scene]) || HINTS[state.scene] || '';
     if (hintEl.dataset.text !== h) {
@@ -718,6 +760,8 @@
   }
 
   function onEnter(n) {
+    if (n === ROOM) updateRoomGuide();
+    else if (n !== 0) roomVisited.add(n);
     if (n === 1 || n === 9) {
       $$('.draggable', scenes[n]).forEach(function (star, index) {
         if (!star.classList.contains('sinking') && star.style.opacity !== '0') fadeInStar(star, index * 170);
@@ -742,18 +786,21 @@
     });
   }
 
-  function goTo(n) {
+  function goTo(n, route) {
     if (document.body.classList.contains('is-loading') || state.busy || n === state.scene || !scenes[n]) return;
-    var blocker = blockingGate(n);
-    if (blocker !== undefined) {
-      toast(gates[blocker] + '，再继续');
+    if (!route && blockingGate(n)) {
+      toast(gates[state.scene] + '，再继续');
       return;
     }
+    if (route) roomRoute = route;
+    arrowNext.classList.remove('page-ready');
+    roomReturn.classList.remove('page-ready');
     var from = scenes[state.scene];
     var to = scenes[n];
     if (state.scene === 9) s5Guide.classList.remove('playing');
     if (state.scene === 11) from.classList.remove('exposing');
     if (state.scene === 3) clearFlutter();
+    if (state.scene === ROOM) stopRoomWalk();
 
     state.busy = true;
     state.scene = n;
@@ -789,9 +836,14 @@
     onEnter(n);
   }
 
-  function stepScene(dir) { goTo(sequence[sequence.indexOf(state.scene) + dir]); }
+  function stepScene(dir) {
+    if (state.scene === 0 && dir > 0) { enterFromHero(); return; }
+    var position = roomRoute.indexOf(state.scene);
+    if (position >= 0) goTo(roomRoute[position + dir]);
+  }
   arrowPrev.addEventListener('click', function () { stepScene(-1); });
   arrowNext.addEventListener('click', function () { stepScene(1); });
+  roomReturn.addEventListener('click', function () { goTo(ROOM, []); });
 
   /* =========================================================
      HERO (page 0)
@@ -806,7 +858,7 @@
     AudioFX.open();
     var r = heroEnter.getBoundingClientRect();
     FX.burst(r.left + r.width / 2, r.top + r.height / 2, 26);
-    goTo(1);
+    goTo(ROOM, []);
   }
   heroEnter.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -1145,7 +1197,7 @@
       phone.hidden = true;
       $('#phoneReceipt').hidden = false;
       HINTS[14] = '讯息已发送';
-      updateChrome();
+      signalPageReady();
       AudioFX.chime();
     } else {
       AudioFX.tick();
@@ -1166,13 +1218,6 @@
     roofcat: ['#roofQuote', '它听见瓦片下的风，却没有回头。']
   };
   $$('[data-art]').forEach(function (button) {
-    if (button.tagName.toLowerCase() === 'path') {
-      button.addEventListener('keydown', function (event) {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      });
-    }
     button.addEventListener('click', function () {
       var action = button.dataset.art;
       if (action === 'signal') { tuneScreen(); return; }
@@ -1187,6 +1232,7 @@
       button.closest('.scene').classList.toggle('echo-' + action, lit);
       if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', String(lit));
       showQuote($(note[0]), '「' + note[1] + '」');
+      if (state.scene === 8 || state.scene === 12 || state.scene === 13) signalPageReady();
       if (button.hasAttribute('aria-pressed')) { AudioFX.pluck(); return; }
       FX.burst(x, y, 9);
       if (action === 'reflection') riverRipple(x, y, true);
@@ -1388,6 +1434,7 @@
       var r = btn.getBoundingClientRect();
       FX.burst(r.left + r.width / 2, r.top + r.height / 2, 8);
       showQuote(i3Quote, t.line, 3600);
+      signalPageReady();
     });
     triGrid.appendChild(btn);
   });
@@ -1582,12 +1629,145 @@
   });
 
   /* =========================================================
-     GLOBAL: swipe, keyboard, parallax
+     ROOM MOVEMENT AND GLOBAL POINTER INPUT
      ========================================================= */
   var stage = $('#stage');
   var swipe = null;
 
+  var roomMap = $('#roomMap');
+  var roomCharacter = $('#roomCharacter');
+  var roomSprite = $('#roomSprite');
+  var roomVisited = new Set();
+  var roomX = .49, roomY = .76, roomFacing = 'front', roomFlip = 1;
+  var roomTarget = null, roomFrame = 0, roomLast = 0, roomStride = 0;
+  // Frames shift horizontally on their transparent canvases; align the silhouette to its floor point.
+  var roomAnchors = { front: [32.5, 27.5, 21.5], side_right: [30, 26, 22], back: [31, 28, 23] };
+  var roomFrames = {};
+  ['front', 'side_right', 'back'].forEach(function (direction) {
+    roomFrames[direction] = ['01_idle', '02_walk_left_leg', '03_walk_right_leg'].map(function (frame) {
+      var img = new Image();
+      img.src = 'assets/pixel_character_three_directions/original_48x43/' + direction + '/' + frame + '.png';
+      return img;
+    });
+  });
+
+  function paintCharacter(frame) {
+    roomCharacter.style.left = roomX * 100 + '%';
+    roomCharacter.style.top = roomY * 100 + '%';
+    roomCharacter.style.setProperty('--facing', roomFlip);
+    var src = roomFrames[roomFacing][frame].src;
+    if (roomSprite.src !== src) {
+      roomSprite.style.transform = 'translate(' + (-roomAnchors[roomFacing][frame] / 48 * 100) + '%, ' + (-38 / 43 * 100) + '%)';
+      roomSprite.src = src;
+    }
+  }
+  paintCharacter(0);
+
+  function roomPendingPage(stop) {
+    return stop.pages.find(function (page) { return !roomVisited.has(page) || (gates[page] && !clearedGates.has(page)); });
+  }
+
+  function updateRoomGuide() {
+    var required = roomStops.filter(function (stop) { return !stop.optional; });
+    var next = required.find(function (stop) { return roomPendingPage(stop) !== undefined; });
+    var count = required.filter(function (stop) { return roomPendingPage(stop) === undefined; }).length;
+    roomStops.forEach(function (stop) {
+      var done = roomPendingPage(stop) === undefined;
+      stop.button.disabled = !done && stop !== next;
+      stop.outline.setAttribute('class', stop === next ? 'guided' : done ? 'visited' : '');
+    });
+    $('#roomGuide').textContent = (next ? '接下来：' + next.name : '记忆已找齐') + ' · ' + count + ' / ' + required.length;
+    var thoughts = [
+      '「窗上还留着一点月光。原来夜没有走远。」',
+      '「这里的一切都很安静，像有人刚刚离开。」',
+      '「有些事已经记不清了。可那时的光，我还认得。」',
+      '「每次回来，房间都比记忆里安静一点。」'
+    ];
+    $('#roomThought').textContent = next ? thoughts[roomVisited.size % thoughts.length]
+      : '「原来我一直想留住的，只是这一点光。」';
+  }
+
+  function stopRoomWalk() {
+    cancelAnimationFrame(roomFrame);
+    roomFrame = roomLast = roomStride = 0;
+    roomTarget = null;
+    roomStops.forEach(function (stop) { stop.button.classList.remove('approaching'); });
+    paintCharacter(0);
+  }
+
+  function openRoomStop(stop) {
+    if (stop.button.disabled) return;
+    AudioFX.tick();
+    goTo(roomPendingPage(stop) ?? stop.pages[0], stop.pages);
+  }
+
+  function walkRoom(now) {
+    roomFrame = 0;
+    if (state.scene !== ROOM || !roomTarget) return;
+    var dt = Math.min(.04, (now - (roomLast || now - 16)) / 1000);
+    roomLast = now;
+    var dx = roomTarget.x - roomX, dy = roomTarget.y - roomY;
+    var distance = Math.hypot(dx, dy * 2 / 3);
+    var step = dt * .62;
+    if (distance <= step) {
+      var stop = roomTarget.stop;
+      roomX = roomTarget.x;
+      roomY = roomTarget.y;
+      stopRoomWalk();
+      if (stop) openRoomStop(stop);
+      return;
+    }
+    if (distance) {
+      roomX = Math.max(.16, Math.min(.84, roomX + dx / distance * step));
+      roomY = Math.max(.49, Math.min(.93, roomY + dy / distance * step));
+      if (roomY < .61) roomX = Math.min(roomX, .79);
+      if (Math.abs(dx) > Math.abs(dy) * .7) {
+        roomFacing = 'side_right';
+        roomFlip = dx < 0 ? -1 : 1;
+      } else {
+        roomFacing = dy < 0 ? 'back' : 'front';
+        roomFlip = 1;
+      }
+    }
+    roomStride += step;
+    paintCharacter(reduced ? 0 : 1 + Math.floor(roomStride / .074) % 2);
+    roomFrame = requestAnimationFrame(walkRoom);
+  }
+
+  function moveRoomTo(x, y, stop) {
+    stopRoomWalk();
+    roomTarget = { x: x, y: y, stop: stop };
+    if (stop) stop.button.classList.add('approaching');
+    roomFrame = requestAnimationFrame(walkRoom);
+  }
+
+  roomStops.forEach(function (stop, index) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'room-object';
+    button.setAttribute('aria-label', stop.name);
+    button.disabled = true;
+    ['left', 'top', 'width', 'height'].forEach(function (property, index) { button.style[property] = stop.hit[index] * 100 + '%'; });
+    button.addEventListener('click', function () { if (!state.busy && !button.disabled) moveRoomTo(stop.foot[0], stop.foot[1], stop); });
+    roomMap.appendChild(button);
+    stop.button = button;
+    stop.outline = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    stop.outline.setAttribute('d', roomContours[index]);
+    $('.room-outlines', roomMap).appendChild(stop.outline);
+  });
+
+  roomMap.addEventListener('click', function (e) {
+    if (state.busy || e.target.closest('button')) return;
+    var bounds = roomMap.getBoundingClientRect();
+    var y = Math.max(.49, Math.min(.93, (e.clientY - bounds.top) / bounds.height));
+    var x = Math.max(.16, Math.min(y < .61 ? .79 : .84, (e.clientX - bounds.left) / bounds.width));
+    moveRoomTo(x, y);
+  });
+
+  window.addEventListener('blur', stopRoomWalk);
+
   stage.addEventListener('pointerdown', function (e) {
+    if (roomRoute.length < 2 || !e.isPrimary) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest('button:not(.city-exposure-trigger), [role="button"], .card-track, .card')) {
       swipe = null;
@@ -1608,14 +1788,6 @@
   });
   stage.addEventListener('pointercancel', function () { swipe = null; });
 
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowRight') {
-      stepScene(1);
-    } else if (e.key === 'ArrowLeft') {
-      stepScene(-1);
-    }
-  });
-
   var pmRaf = 0, pmX = 0, pmY = 0, lastTrail = 0;
   window.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return;
@@ -1631,7 +1803,7 @@
       el.style.setProperty('--mx', nx.toFixed(3));
       el.style.setProperty('--my', ny.toFixed(3));
       var now = performance.now();
-      if (state.scene !== 0 && state.scene !== 4 && state.scene !== 11 && now - lastTrail > 80) {
+      if (state.scene !== ROOM && state.scene !== 0 && state.scene !== 4 && state.scene !== 11 && now - lastTrail > 80) {
         lastTrail = now;
         FX.sparkAt(pmX, pmY);
       }
@@ -1669,6 +1841,7 @@
       if (!images.has(img.src)) images.set(img.src, img);
     });
     var jobs = Array.from(images.values(), function (img) { return img.decode(); });
+    Object.values(roomFrames).forEach(function (frames) { frames.forEach(function (img) { jobs.push(img.decode()); }); });
     if (document.fonts) document.fonts.forEach(function (face) { jobs.push(face.load()); });
 
     var audioSrc = bgmEl.dataset.src;

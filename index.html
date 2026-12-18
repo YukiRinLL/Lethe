@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/art-direction.css">
   <link rel="stylesheet" href="css/edge-masks.css">
+  <link rel="stylesheet" href="css/room.css">
 </head>
 <body data-scene="0" class="is-loading">
 
@@ -489,10 +490,28 @@
       </div>
     </section>
 
+    <section class="scene room-scene" data-scene="15" aria-label="记忆房间">
+      <div class="room-map" id="roomMap">
+        <img class="room-art" src="assets/room.png" alt="像素房间，摆放着塔罗桌、电视、功能机和标本" draggable="false">
+        <svg class="room-outlines" viewBox="0 0 1536 1024" aria-hidden="true"></svg>
+        <div class="room-character" id="roomCharacter" aria-hidden="true">
+          <img id="roomSprite" alt="" draggable="false">
+        </div>
+      </div>
+      <div class="room-instructions">
+        <p>点地面移动 · 点亮边的物件互动</p>
+        <p id="roomGuide" aria-live="polite"></p>
+      </div>
+      <div class="room-guide">
+        <img src="assets/profile.jpg" alt="" draggable="false">
+        <div><span class="room-guide-label" lang="fr">En pensée</span><p id="roomThought" aria-live="polite"></p></div>
+      </div>
+    </section>
   </main>
 
-  <button class="arrow prev" id="arrowPrev" type="button" aria-label="上一段">‹</button>
-  <button class="arrow next" id="arrowNext" type="button" aria-label="下一段">›</button>
+  <button class="arrow prev" id="arrowPrev" type="button" aria-label="上一段"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="arrow next" id="arrowNext" type="button" aria-label="下一段"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="room-return" id="roomReturn" type="button" hidden>‹ 返回房间</button>
   <details class="scene-index" id="sceneIndex">
     <summary>章节</summary>
     <nav class="pager" id="pager" aria-label="章节导航"></nav>
