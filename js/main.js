@@ -9,6 +9,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var touchDevice = window.matchMedia('(pointer: coarse)').matches;
 
   /* ---------------- pages metadata (order must match HTML data-scene) ---------------- */
   var PAGES = [
@@ -179,8 +180,8 @@
     return {
       isOn: function () { return on; },
       set: function (v) {
-        if (!ensure()) return Promise.resolve(false);
         on = !!v;
+        if (!ensure()) return;
         var t = ac.currentTime;
         master.gain.cancelScheduledValues(t);
         master.gain.setTargetAtTime(on ? 0.85 : 0.0001, t, 0.12);
@@ -189,7 +190,6 @@
           stopDrone();
           if (noteTimer) { clearInterval(noteTimer); noteTimer = null; }
         }
-        return Promise.resolve(true);
       },
       chime: function () { tone(880, 1.5, 'sine', 0.06); tone(1320, 1.1, 'sine', 0.03, 0.05); },
       bell: function () { tone(660, 1.6, 'triangle', 0.055); tone(990, 1.2, 'sine', 0.033, 0.06); tone(1320, 1.6, 'sine', 0.022, 0.12); },
@@ -206,6 +206,10 @@
   var bgmEl = document.getElementById('bgm');
   var bgmFadeTimer = 0;
   var bgmLevel = 0;
+  var bgmRequest = 0;
+  var bgmRetry = false;
+  var soundPreference = true;
+  try { soundPreference = sessionStorage.getItem('lethe.sound') !== 'off'; } catch (e) {}
   bgmEl.volume = 0;
   function paintBgmVolume() {
     var end = bgmEl.duration - bgmEl.currentTime;
@@ -229,30 +233,37 @@
     }, 40);
   }
   function startBgm() {
-    if (!bgmEl) return;
+    if (document.hidden) return;
+    var request = ++bgmRequest;
+    bgmRetry = false;
     clearInterval(bgmFadeTimer);
     try {
       paintBgmVolume();
       var p = bgmEl.play();
       Promise.resolve(p).then(function () {
-        if (AudioFX.isOn() && !document.hidden && !bgmEl.paused) fadeBgmTo(0.38, 2400);
-      }).catch(function () {});
+        if (request === bgmRequest && AudioFX.isOn() && !document.hidden && !bgmEl.paused) fadeBgmTo(0.38, 2400);
+      }).catch(function () {
+        if (request === bgmRequest && AudioFX.isOn() && !document.hidden) {
+          bgmRetry = true;
+          toast('音乐未能播放，请再点一次声音按钮');
+        }
+      });
     } catch (e) {}
   }
   function stopBgm() {
-    if (!bgmEl) return;
+    ++bgmRequest;
+    bgmRetry = false;
     fadeBgmTo(0, 1350, function () {
       try { bgmEl.pause(); } catch (e) {}
     });
   }
   document.addEventListener('visibilitychange', function () {
-    if (!bgmEl) return;
     if (document.hidden) {
-      if (AudioFX.isOn()) {
-        clearInterval(bgmFadeTimer);
-        bgmEl.pause();
-        bgmLevel = 0;
-      }
+      ++bgmRequest;
+      clearInterval(bgmFadeTimer);
+      bgmEl.pause();
+      bgmLevel = 0;
+      paintBgmVolume();
     } else if (AudioFX.isOn()) {
       startBgm();
     }
@@ -314,9 +325,9 @@
     function resize() {
       W = window.innerWidth;
       H = window.innerHeight;
-      /* cap pixel ratio (mobile gets 1.5) and throttle to ~30fps on small screens */
-      DPR = Math.min(window.devicePixelRatio || 1, W < 720 ? 1.5 : 2);
-      frameInterval = (W < 720 || reduced) ? 33 : 16;
+      var mobile = touchDevice || W < 720;
+      DPR = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 2);
+      frameInterval = (mobile || reduced) ? 32 : 16;
       var cw = Math.round(W * DPR), ch = Math.round(H * DPR);
       canvas.width = cw; canvas.height = ch;
       /* trail layer stays at 1x CSS resolution: cheaper to fade/composite, softer ghost */
@@ -742,44 +753,29 @@
     var to = scenes[n];
     if (state.scene === 9) s5Guide.classList.remove('playing');
     if (state.scene === 11) from.classList.remove('exposing');
+    if (state.scene === 3) clearFlutter();
 
     state.busy = true;
     state.scene = n;
 
     if (!reduced && from && to && from.animate) {
+      // Keep a fully opaque backing page until the incoming page has finished fading.
       from.classList.remove('active');
+      from.inert = true;
       from.style.visibility = 'visible';
-      from.style.pointerEvents = 'none';
+      from.style.opacity = '1';
       from.style.zIndex = '2';
-
       to.classList.add('active');
       to.style.zIndex = '3';
-
-      /* mobile / narrow screens use a lighter dissolve without full-screen blur */
-      var light = window.innerWidth < 720;
-      var animFrom = from.animate(light ? [
-        { opacity: 1, transform: 'scale(1)' },
-        { opacity: 0, transform: 'scale(1.02)' }
-      ] : [
-        { opacity: 1, transform: 'scale(1)', filter: 'blur(0px) brightness(1)' },
-        { opacity: 0, transform: 'scale(1.045)', filter: 'blur(10px) brightness(.7)' }
-      ], { duration: light ? 460 : 600, easing: 'cubic-bezier(.4,.05,.3,1)', fill: 'forwards' });
-
-      var animTo = to.animate(light ? [
-        { opacity: 0, transform: 'scale(1.015)' },
-        { opacity: 1, transform: 'scale(1)' }
-      ] : [
-        { opacity: 0, transform: 'scale(1.035)', filter: 'blur(10px) brightness(.8)' },
-        { opacity: 1, transform: 'scale(1)', filter: 'blur(0px) brightness(1)' }
-      ], { duration: light ? 580 : 760, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'both' });
-
+      var animTo = to.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: touchDevice || window.innerWidth < 720 ? 280 : 360,
+        easing: 'ease-out', fill: 'both'
+      });
       animTo.finished.catch(function () {}).then(function () {
-        try { animFrom.cancel(); } catch (e) {}
-        try { animTo.cancel(); } catch (e) {}
-        from.style.visibility = '';
-        from.style.pointerEvents = '';
-        from.style.zIndex = '';
+        from.style.visibility = from.style.opacity = from.style.zIndex = '';
+        from.inert = false;
         to.style.zIndex = '';
+        animTo.cancel();
         state.busy = false;
       });
     } else {
@@ -803,7 +799,10 @@
   var heroEnter = $('#heroEnter');
   function enterFromHero() {
     if (document.body.classList.contains('is-loading') || state.busy || state.scene !== 0) return;
-    if (!AudioFX.isOn()) setSound(true, true); /* first gesture: fade in BGM + SFX */
+    if (soundPreference) {
+      if (!AudioFX.isOn()) setSound(true, true);
+      else if (bgmEl.paused) startBgm();
+    }
     AudioFX.open();
     var r = heroEnter.getBoundingClientRect();
     FX.burst(r.left + r.width / 2, r.top + r.height / 2, 26);
@@ -825,26 +824,24 @@
   var btnCrt = $('#btnCrt');
 
   function setSound(next, silent) {
-    if (next === AudioFX.isOn()) return Promise.resolve(true);
-    return AudioFX.set(next).then(function (ok) {
-      if (!ok) { if (!silent) toast('此浏览器不支持音频'); return false; }
-      btnSound.classList.toggle('on', next);
-      btnSound.setAttribute('aria-pressed', String(next));
-      btnSound.textContent = next ? '♫' : '♪';
-      if (next) {
-        startBgm();
-        if (!silent) toast('声音与音乐已开启');
-        AudioFX.chime();
-      } else {
-        stopBgm();
-        if (!silent) toast('声音已关闭');
-      }
-      return true;
-    });
+    try { AudioFX.set(next); } catch (e) { /* Background music can play without synthesized effects. */ }
+    soundPreference = next;
+    try { sessionStorage.setItem('lethe.sound', next ? 'on' : 'off'); } catch (e) {}
+    btnSound.classList.toggle('on', next);
+    btnSound.setAttribute('aria-pressed', String(next));
+    btnSound.textContent = next ? '♫' : '♪';
+    if (next) {
+      startBgm();
+      if (!silent) toast('声音与音乐已开启');
+      AudioFX.chime();
+    } else {
+      stopBgm();
+      if (!silent) toast('声音已关闭');
+    }
   }
 
   btnSound.addEventListener('click', function () {
-    setSound(!AudioFX.isOn(), false);
+    setSound(bgmRetry || !AudioFX.isOn(), false);
   });
 
   btnCrt.addEventListener('click', function () {
@@ -987,6 +984,9 @@
   var s2Moth = $('#s2Moth');
   var s2Photo = $('.bg img', scenes[3]);
   var s2Quote = $('#s2Quote');
+  var flutterUntil = 0;
+  var flutterCleanup = 0;
+  var flutterLimit = touchDevice || window.innerWidth < 720 ? 12 : 24;
   var S2_QUOTES = [
     '「雨敲着窗，蝶翼的蓝像从彩绘玻璃上落下来的一片。」',
     '「蝴蝶飞走了，窗上还留着一对幽蓝的翅膀。」',
@@ -1006,8 +1006,17 @@
     s2Moth.style.height = (.4 * h * scale) + 'px';
   }
 
+  function clearFlutter() {
+    clearTimeout(flutterCleanup);
+    flutterUntil = 0;
+    s2Moth.classList.remove('tapped');
+    $$('.fly', scenes[3]).forEach(function (node) { node.remove(); });
+  }
+
   function spawnFlutter(cx, cy, n) {
     var scene = scenes[3];
+    n = Math.min(n, flutterLimit - scene.querySelectorAll('.fly').length);
+    var swarm = document.createDocumentFragment();
     for (var i = 0; i < n; i++) {
       var img = document.createElement('img');
       img.src = 'assets/icons/butterfly.svg';
@@ -1021,29 +1030,30 @@
       img.style.setProperty('--ty', (Math.sin(ang) * dist - 60) + 'px');
       img.style.setProperty('--rot', (Math.random() * 360 - 180) + 'deg');
       img.style.setProperty('--sz', (16 + Math.random() * 26) + 'px');
-      img.style.setProperty('--dur', (1.5 + Math.random() * 1.3) + 's');
+      img.style.setProperty('--dur', (1.25 + Math.random() * .75) + 's');
       img.style.animationDelay = (Math.random() * 0.18) + 's';
-      scene.appendChild(img);
-      img.addEventListener('animationend', function () { this.remove(); });
-      setTimeout(function (node) {
-        if (node.parentNode) node.parentNode.removeChild(node);
-      }.bind(null, img), 3800);
+      swarm.appendChild(img);
+      img.addEventListener('animationend', function () { this.remove(); }, { once: true });
     }
+    scene.appendChild(swarm);
+    clearTimeout(flutterCleanup);
+    flutterCleanup = setTimeout(clearFlutter, 2300);
   }
 
   s2Moth.addEventListener('click', function () {
     state.butterflyClicks++;
     clearGate(3);
-    s2Moth.classList.remove('tapped');
-    void s2Moth.offsetWidth;
+    var now = performance.now();
+    if (now < flutterUntil) return;
+    flutterUntil = now + 580;
     s2Moth.classList.add('tapped');
     setTimeout(function () { s2Moth.classList.remove('tapped'); }, 560);
 
     var r = s2Moth.getBoundingClientRect();
     var cx = r.left + r.width / 2;
     var cy = r.top + r.height / 2;
-    spawnFlutter(cx, cy, Math.min(6 + state.butterflyClicks * 2, 16));
-    FX.burst(cx, cy, 24);
+    spawnFlutter(cx, cy, reduced ? 4 : Math.min(6 + state.butterflyClicks * 2, flutterLimit / 2));
+    FX.burst(cx, cy, touchDevice ? 8 : 16);
     AudioFX.bell();
 
     if (state.butterflyClicks >= 5) {

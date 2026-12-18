@@ -123,7 +123,6 @@ body.crt .grain { opacity: .16; }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity .45s ease;
   background: var(--navy);
 }
 
@@ -769,10 +768,7 @@ body.crt .grain { opacity: .16; }
   height: auto;
   pointer-events: none;
   z-index: 12;
-  filter:
-    drop-shadow(0 0 8px rgba(190, 220, 255, .85))
-    drop-shadow(0 0 22px rgba(110, 165, 255, .8));
-  animation: flyOut var(--dur, 1.8s) cubic-bezier(.2, .6, .3, 1) forwards;
+  animation: flyOut var(--dur, 1.8s) cubic-bezier(.2, .6, .3, 1) both;
 }
 
 /* =========================================================
