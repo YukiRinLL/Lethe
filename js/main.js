@@ -946,7 +946,9 @@
       drag = {
         id: e.pointerId,
         ox: e.clientX - (r.left + r.width / 2),
-        oy: e.clientY - (r.top + r.height / 2)
+        oy: e.clientY - (r.top + r.height / 2),
+        startLeft: el.style.left,
+        startTop: el.style.top
       };
       el.classList.add('dragging');
     });
@@ -966,10 +968,16 @@
       if (Math.random() < 0.3) FX.sparkAt(e.clientX, e.clientY);
     });
 
-    function endDrag(e) {
+    function endDrag(e, cancelled) {
       if (!drag || e.pointerId !== drag.id) return;
+      var finished = drag;
       drag = null;
       el.classList.remove('dragging');
+      if (cancelled) {
+        el.style.left = finished.startLeft;
+        el.style.top = finished.startTop;
+        return;
+      }
       var r = el.getBoundingClientRect();
       var sr = scene.getBoundingClientRect();
       var rel = {
@@ -978,8 +986,8 @@
       };
       if (opts && opts.onDrop) opts.onDrop(rel, r.left + r.width / 2, r.top + r.height / 2, el);
     }
-    el.addEventListener('pointerup', endDrag);
-    el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('pointerup', function (e) { endDrag(e, false); });
+    el.addEventListener('pointercancel', function (e) { endDrag(e, true); });
   }
 
   /* tap on background (ignores interactive controls) */
@@ -1123,6 +1131,11 @@
   s2Moth.addEventListener('click', function () {
     state.butterflyClicks++;
     clearGate(3);
+    var complete = state.butterflyClicks >= 5;
+    if (complete) {
+      showQuote(s2Quote, '「原来遗忘不是失去，是把梦轻轻还给了夜色。」', 6200);
+      markDone(2);
+    }
     var now = performance.now();
     if (now < flutterUntil) return;
     flutterUntil = now + 580;
@@ -1136,10 +1149,7 @@
     FX.burst(cx, cy, touchDevice ? 8 : 16);
     AudioFX.bell();
 
-    if (state.butterflyClicks >= 5) {
-      showQuote(s2Quote, '「原来遗忘不是失去，是把梦轻轻还给了夜色。」', 6200);
-      markDone(2);
-    } else {
+    if (!complete) {
       var idx;
       do { idx = Math.floor(Math.random() * S2_QUOTES.length); }
       while (idx === state.butterflyLast && S2_QUOTES.length > 1);
@@ -1231,7 +1241,10 @@
     } else {
       AudioFX.tick();
     }
-    if (moveFocus) (nextKey || arrowNext).focus();
+    if (moveFocus) {
+      if (complete) roomReturn.focus();
+      else if (nextKey) nextKey.focus();
+    }
   });
 
   var artNotes = {
@@ -1246,28 +1259,36 @@
     roof: ['#roofQuote', '它望着月牙，直到海上浮起另一点光。'],
     roofcat: ['#roofQuote', '它听见瓦片下的风，却没有回头。']
   };
+  function activateArt(button) {
+    var action = button.dataset.art;
+    if (action === 'signal') { tuneScreen(); return; }
+    if (state.scene === 2 && (action === 'waiting' || action === 'leaving')) {
+      bridgeTouches.add(action);
+      if (bridgeTouches.size === 2) clearGate(2);
+    }
+    var rect = button.getBoundingClientRect();
+    var x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    var note = artNotes[action];
+    var lit = button.classList.toggle('touched');
+    button.closest('.scene').classList.toggle('echo-' + action, lit);
+    if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', String(lit));
+    showQuote($(note[0]), '「' + note[1] + '」');
+    if (state.scene === 8 || state.scene === 12 || state.scene === 13) signalPageReady();
+    if (button.hasAttribute('aria-pressed')) { AudioFX.pluck(); return; }
+    FX.burst(x, y, 9);
+    if (action === 'reflection') riverRipple(x, y, true);
+    if (action === 'glass') FX.ripple(x, y, { max: 135 });
+    AudioFX.pluck();
+  }
   $$('[data-art]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      var action = button.dataset.art;
-      if (action === 'signal') { tuneScreen(); return; }
-      if (state.scene === 2 && (action === 'waiting' || action === 'leaving')) {
-        bridgeTouches.add(action);
-        if (bridgeTouches.size === 2) clearGate(2);
-      }
-      var rect = button.getBoundingClientRect();
-      var x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
-      var note = artNotes[action];
-      var lit = button.classList.toggle('touched');
-      button.closest('.scene').classList.toggle('echo-' + action, lit);
-      if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', String(lit));
-      showQuote($(note[0]), '「' + note[1] + '」');
-      if (state.scene === 8 || state.scene === 12 || state.scene === 13) signalPageReady();
-      if (button.hasAttribute('aria-pressed')) { AudioFX.pluck(); return; }
-      FX.burst(x, y, 9);
-      if (action === 'reflection') riverRipple(x, y, true);
-      if (action === 'glass') FX.ripple(x, y, { max: 135 });
-      AudioFX.pluck();
-    });
+    button.addEventListener('click', function () { activateArt(button); });
+    if (button.tagName.toLowerCase() !== 'button' && button.getAttribute('role') === 'button') {
+      button.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+        event.preventDefault();
+        activateArt(button);
+      });
+    }
   });
 
   /* =========================================================
@@ -1429,6 +1450,7 @@
     btn.className = 'tri';
     btn.dataset.i = String(i);
     btn.setAttribute('aria-label', '翻开图卡 ' + (i + 1));
+    btn.setAttribute('aria-pressed', 'false');
     btn.innerHTML =
       '<span class="tri-inner">' +
         '<span class="tri-face tri-front">' +
@@ -1458,7 +1480,9 @@
       btn.style.setProperty('--ty', '0');
     });
     btn.addEventListener('click', function () {
-      btn.classList.toggle('flipped');
+      var flipped = btn.classList.toggle('flipped');
+      btn.setAttribute('aria-pressed', String(flipped));
+      btn.setAttribute('aria-label', flipped ? '图卡 ' + (i + 1) + '：' + t.line + '，点击翻回' : '翻开图卡 ' + (i + 1));
       AudioFX.tick();
       var r = btn.getBoundingClientRect();
       FX.burst(r.left + r.width / 2, r.top + r.height / 2, 8);
@@ -1476,6 +1500,7 @@
   var s4Quote = $('#s4Quote');
 
   jellies.forEach(function (j) {
+    j.setAttribute('aria-pressed', 'false');
     j.addEventListener('click', function () {
       var first = !j.classList.contains('awakened');
       j.classList.remove('pulse');
@@ -1492,6 +1517,7 @@
 
       if (first) {
         j.classList.add('awakened');
+        j.setAttribute('aria-pressed', 'true');
         state.jellyAwake++;
         s4Count.textContent = '已唤醒 ' + state.jellyAwake + ' / ' + jellies.length;
         if (state.jellyAwake >= jellies.length) {
@@ -1637,7 +1663,10 @@
         }
         markDone(5);
         scenes[9].classList.add('ended');
+        s5Star.disabled = true;
+        s5Cat.disabled = true;
         s5Ending.setAttribute('aria-hidden', 'false');
+        s5Ending.inert = false;
         HINTS[9] = '旅程至此，灯火未熄';
         updateChrome();
         if (state.skyTimer) clearInterval(state.skyTimer);
@@ -1667,13 +1696,13 @@
   var roomCharacter = $('#roomCharacter');
   var roomSprite = $('#roomSprite');
   var roomDetail = $('#roomDetail');
-  var roomJoystick = $('#roomJoystick');
-  var roomJoystickKnob = $('#roomJoystickKnob');
+  var roomExpressions = $('#roomExpressions');
+  var roomExpressionsToggle = $('#roomExpressionsToggle');
+  var roomActionList = $('#roomActions');
   var roomActionButtons = $$('.room-action');
   var roomVisited = new Set();
   var roomX = .49, roomY = .76, roomFacing = 'front', roomFlip = 1;
   var roomTarget = null, roomFrame = 0, roomLast = 0, roomStride = 0;
-  var roomStick = { x: 0, y: 0, mag: 0, active: false, id: null };
   var roomAction = null, roomActionTimer = 0, roomDetailTimer = 0, roomFlavorTimer = 0;
   var roomThinking = false;
   var roomThoughtIndex = 0;
@@ -1692,7 +1721,7 @@
     front: [[31.2, 38], [25.6, 38], [20.7, 38], [13.4, 38], [32.9, 37], [25.5, 37],
       [20.6, 38], [14.5, 37], [31.7, 37], [26.1, 37], [20.5, 37], [13.9, 37]],
     side_right: [[29.5, 38], [26.2, 38], [22.1, 38], [17.2, 38], [29.3, 37], [25.4, 38],
-      [22.4, 38], [17.2, 38], [29.6, 38], [25.6, 38], [21.5, 38], [17.3, 38]],
+      [22.4, 38], [17.3, 38], [29.6, 38], [25.6, 38], [21.5, 38], [17.3, 38]],
     back: [[30.6, 38], [26.3, 38], [23.2, 38], [16.1, 38], [31.7, 37], [24.5, 37],
       [21.2, 37], [17.0, 37], [29.9, 37], [25.9, 37], [19.9, 37], [15.0, 37]]
   };
@@ -1759,14 +1788,6 @@
     roomDetail.hidden = true;
   }
 
-  function resetRoomStick() {
-    roomStick.x = roomStick.y = roomStick.mag = 0;
-    roomStick.active = false;
-    roomStick.id = null;
-    roomJoystick.classList.remove('active');
-    roomJoystickKnob.style.transform = 'translate(0, 0)';
-  }
-
   function clearRoomAction() {
     clearTimeout(roomActionTimer);
     roomActionTimer = 0;
@@ -1776,12 +1797,18 @@
     roomActionButtons.forEach(function (button) { button.classList.remove('active'); });
   }
 
+  function setRoomMenu(open) {
+    roomActionList.hidden = !open;
+    roomExpressionsToggle.setAttribute('aria-expanded', String(open));
+    roomExpressions.classList.toggle('open', open);
+  }
+
   function stopRoomWalk() {
     cancelAnimationFrame(roomFrame);
     roomFrame = roomLast = roomStride = 0;
     roomTarget = null;
-    resetRoomStick();
     clearRoomAction();
+    setRoomMenu(false);
     roomStops.concat(roomDecor).forEach(function (stop) { stop.button.classList.remove('approaching'); });
     paintCharacter(0);
   }
@@ -1850,8 +1877,25 @@
     }, spec.duration);
   }
 
+  roomExpressionsToggle.addEventListener('click', function (event) {
+    event.stopPropagation();
+    setRoomMenu(roomActionList.hidden);
+  });
+  document.addEventListener('pointerdown', function (event) {
+    if (!roomActionList.hidden && !roomExpressions.contains(event.target)) setRoomMenu(false);
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || roomActionList.hidden) return;
+    setRoomMenu(false);
+    roomExpressionsToggle.focus();
+  });
   roomActionButtons.forEach(function (button) {
-    button.addEventListener('click', function () { triggerRoomAction(button.dataset.roomAction); });
+    button.addEventListener('click', function () {
+      var restoreFocus = button.matches(':focus-visible');
+      triggerRoomAction(button.dataset.roomAction);
+      setRoomMenu(false);
+      if (restoreFocus) roomExpressionsToggle.focus();
+    });
   });
 
   function openRoomStop(stop) {
@@ -1867,54 +1911,35 @@
     if (state.scene !== ROOM) return;
     var dt = Math.min(.04, (now - (roomLast || now - 16)) / 1000);
     roomLast = now;
-    var moveX = 0, moveY = 0, dirX = 0, dirY = 0, moving = false;
-    if (roomTarget) {
-      var dx = roomTarget.x - roomX, dy = roomTarget.y - roomY;
-      var distance = Math.hypot(dx, dy * 2 / 3);
-      var step = dt * .62;
-      if (distance <= step) {
-        var stop = roomTarget.stop;
-        roomX = roomTarget.x;
-        roomY = roomTarget.y;
-        stopRoomWalk();
-        if (stop) openRoomStop(stop);
-        return;
-      }
-      if (distance) {
-        moveX = dx / distance * step;
-        moveY = dy / distance * step;
-        dirX = dx;
-        dirY = dy;
-        moving = true;
-      }
-    } else if (roomStick.active) {
-      if (roomStick.mag > .06) {
-        moveX = roomStick.x * dt * .62;
-        moveY = roomStick.y * dt * .62;
-        dirX = roomStick.x;
-        dirY = roomStick.y;
-        moving = true;
-      }
-    } else {
+    if (!roomTarget) {
       paintCharacter(roomAction ? roomAction.frame : 0);
       return;
     }
-    if (moving) {
-      roomX = Math.max(.16, Math.min(.84, roomX + moveX));
-      roomY = Math.max(.49, Math.min(.93, roomY + moveY));
-      if (roomY < .61) roomX = Math.min(roomX, .79);
-      if (Math.abs(dirX) > Math.abs(dirY) * .7) {
-        roomFacing = 'side_right';
-        roomFlip = dirX < 0 ? -1 : 1;
-      } else {
-        roomFacing = dirY < 0 ? 'back' : 'front';
-        roomFlip = 1;
-      }
-      roomStride += Math.hypot(moveX, moveY);
-      paintCharacter(reduced ? 0 : 1 + Math.floor(roomStride / .074) % 2);
-    } else {
-      paintCharacter(roomAction ? roomAction.frame : 0);
+    var dx = roomTarget.x - roomX, dy = roomTarget.y - roomY;
+    var distance = Math.hypot(dx, dy * 2 / 3);
+    var step = dt * .62;
+    if (distance <= step) {
+      var stop = roomTarget.stop;
+      roomX = roomTarget.x;
+      roomY = roomTarget.y;
+      stopRoomWalk();
+      if (stop) openRoomStop(stop);
+      return;
     }
+    var dirX = dx, dirY = dy;
+    var moveX = dx / distance * step, moveY = dy / distance * step;
+    roomX = Math.max(.16, Math.min(.84, roomX + moveX));
+    roomY = Math.max(.49, Math.min(.93, roomY + moveY));
+    if (roomY < .61) roomX = Math.min(roomX, .79);
+    if (Math.abs(dirX) > Math.abs(dirY) * .7) {
+      roomFacing = 'side_right';
+      roomFlip = dirX < 0 ? -1 : 1;
+    } else {
+      roomFacing = dirY < 0 ? 'back' : 'front';
+      roomFlip = 1;
+    }
+    roomStride += Math.hypot(moveX, moveY);
+    paintCharacter(reduced ? 0 : 1 + Math.floor(roomStride / .074) % 2);
     roomFrame = requestAnimationFrame(walkRoom);
   }
 
@@ -1924,54 +1949,6 @@
     if (stop) stop.button.classList.add('approaching');
     roomFrame = requestAnimationFrame(walkRoom);
   }
-
-  function updateRoomStick(event) {
-    var rect = roomJoystick.getBoundingClientRect();
-    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-    var max = rect.width * .30;
-    var dx = event.clientX - cx, dy = event.clientY - cy;
-    var length = Math.hypot(dx, dy);
-    if (length > max) {
-      dx = dx / length * max;
-      dy = dy / length * max;
-      length = max;
-    }
-    roomStick.x = dx / max;
-    roomStick.y = dy / max;
-    roomStick.mag = Math.min(1, length / max);
-    roomJoystickKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
-  }
-
-  function startRoomStick(event) {
-    if (state.busy || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    stopRoomWalk();
-    roomStick.active = true;
-    roomStick.id = event.pointerId;
-    roomJoystick.classList.add('active');
-    try { roomJoystick.setPointerCapture(event.pointerId); } catch (error) {}
-    updateRoomStick(event);
-    roomFrame = requestAnimationFrame(walkRoom);
-  }
-
-  function moveRoomStick(event) {
-    if (!roomStick.active || event.pointerId !== roomStick.id) return;
-    event.preventDefault();
-    updateRoomStick(event);
-  }
-
-  function endRoomStick(event) {
-    if (!roomStick.active || event.pointerId !== roomStick.id) return;
-    try { roomJoystick.releasePointerCapture(event.pointerId); } catch (error) {}
-    stopRoomWalk();
-  }
-
-  roomJoystick.addEventListener('pointerdown', startRoomStick);
-  roomJoystick.addEventListener('pointermove', moveRoomStick);
-  roomJoystick.addEventListener('pointerup', endRoomStick);
-  roomJoystick.addEventListener('pointercancel', endRoomStick);
-  roomJoystick.addEventListener('lostpointercapture', endRoomStick);
 
   function createRoomObject(stop, contour, flavor) {
     var button = document.createElement('button');

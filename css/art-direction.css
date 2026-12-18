@@ -2,7 +2,8 @@ body.is-loading #experience { opacity: 0; }
 .prelude {
   position: fixed; inset: 0; z-index: 100;
   display: grid; place-items: center; overflow: auto;
-  padding: max(12px, env(safe-area-inset-top)) 20px max(12px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   background: radial-gradient(ellipse at 50% 41%, #172b50, #080f25 52%, #030714 88%);
   color: #dceaff; text-align: center;
 }

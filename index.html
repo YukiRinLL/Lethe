@@ -335,7 +335,7 @@
         <span class="title-gloss">深海</span>
         <p class="sub">Ce que les profondeurs retiennent</p>
       </div>
-      <div class="s4-count" id="s4Count">已唤醒 0 / 4</div>
+      <div class="s4-count" id="s4Count" aria-live="polite">已唤醒 0 / 4</div>
       <div class="jellies">
         <button class="jelly j1" type="button" data-jelly aria-label="触碰水母">
           <img decoding="async" src="assets/cutouts/jelly1.png" alt="" draggable="false">
@@ -483,7 +483,7 @@
         <img decoding="async" src="assets/cutouts/star-rounded.svg" alt="" draggable="false">
       </button>
       <p class="s5-quote quote show" id="s5Quote" aria-live="polite">「它什么也不问，只替我记得。」</p>
-      <div class="s5-ending" id="s5Ending" aria-hidden="true">
+      <div class="s5-ending" id="s5Ending" aria-hidden="true" inert>
         <p class="s5-ending-title">Au bout du fleuve</p>
         <p class="s5-ending-text">你已走到遗忘之河的尽头。<br>饮下河水，往事便不再随你上岸。<br>你想留下的那一点光，已在地平线上。</p>
         <button class="btn ghost small" id="btnReplay" type="button">再走一遍 ↺</button>
@@ -492,21 +492,19 @@
 
     <section class="scene room-scene" data-scene="15" aria-label="记忆房间">
       <div class="room-instructions">
-        <p>点地面或拖动摇杆移动 · 点亮边的物件互动</p>
+        <p>点地面移动 · 点击亮边物件互动</p>
         <p id="roomGuide" aria-live="polite"></p>
       </div>
       <div class="room-console">
-        <div class="room-console-head">
-          <span class="room-console-brand">LÉTHÉ <i>· La Chambre</i></span>
-          <span class="room-console-led" aria-hidden="true"></span>
-        </div>
-        <div class="room-screen">
-          <div class="room-map" id="roomMap">
-            <img class="room-art" src="assets/room.png" alt="像素房间，摆放着塔罗桌、电视、功能机和标本" draggable="false">
-            <svg class="room-outlines" viewBox="0 0 1536 1024" aria-hidden="true"></svg>
-            <div class="room-character" id="roomCharacter" aria-hidden="true">
-              <img id="roomSprite" alt="" draggable="false">
-              <span class="room-think-bubble"><i></i><i></i><i></i></span>
+        <div class="room-display">
+          <div class="room-screen">
+            <div class="room-map" id="roomMap">
+              <img class="room-art" src="assets/room.png" alt="像素房间，摆放着塔罗桌、电视、功能机和标本" draggable="false">
+              <svg class="room-outlines" viewBox="0 0 1536 1024" aria-hidden="true"></svg>
+              <div class="room-character" id="roomCharacter" aria-hidden="true">
+                <img id="roomSprite" alt="" draggable="false">
+                <span class="room-think-bubble"><i></i><i></i><i></i></span>
+              </div>
             </div>
           </div>
           <div class="room-dialog">
@@ -519,18 +517,20 @@
         </div>
         <div class="room-console-foot">
           <div class="room-controls">
-            <div class="room-joystick" id="roomJoystick" role="group" aria-label="角色移动摇杆">
-              <span class="room-joystick-knob" id="roomJoystickKnob" aria-hidden="true"></span>
-            </div>
-            <div class="room-actions" id="roomActions" role="group" aria-label="角色动作">
-              <button type="button" class="room-action room-action-think" data-room-action="thinking">思考</button>
-              <button type="button" class="room-action" data-room-action="talking">说话</button>
-              <button type="button" class="room-action" data-room-action="smile">微笑</button>
-              <button type="button" class="room-action" data-room-action="happy">开心</button>
-              <button type="button" class="room-action" data-room-action="angry">生气</button>
-              <button type="button" class="room-action" data-room-action="surprised">惊讶</button>
-              <button type="button" class="room-action" data-room-action="sleeping">睡觉</button>
-              <button type="button" class="room-action" data-room-action="waving">挥手</button>
+            <div class="room-expressions" id="roomExpressions">
+              <button type="button" class="room-expressions-toggle" id="roomExpressionsToggle" aria-expanded="false" aria-controls="roomActions" aria-label="表情与动作" title="表情与动作">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 14.5c1 1.2 2.1 1.8 3.5 1.8s2.5-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
+              </button>
+              <ul class="room-actions" id="roomActions" aria-label="角色动作" hidden>
+                <li><button type="button" class="room-action room-action-think" data-room-action="thinking" aria-label="思考" title="思考"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M8.5 15.5A6 6 0 1 1 15.5 15.5c-.8.6-1.2 1.4-1.2 2.3h-4.6c0-.9-.4-1.7-1.2-2.3Z"/></svg></button></li>
+                <li><button type="button" class="room-action" data-room-action="talking" aria-label="说话" title="说话"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10h-7l-4 4v-4H5Z"/><path d="M8.5 9h7M8.5 12h5"/></svg></button></li>
+                <li><button type="button" class="room-action" data-room-action="smile" aria-label="微笑" title="微笑"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 14.5c1 1.2 2.1 1.8 3.5 1.8s2.5-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></button></li>
+                <li><button type="button" class="room-action" data-room-action="happy" aria-label="开心" title="开心"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 10l1.5 1.2L11.5 10M12.5 10l1.5 1.2L15.5 10"/><path d="M8.5 14c1 1.5 2.2 2.2 3.5 2.2s2.5-.7 3.5-2.2Z"/></svg></button></li>
+                <li><button type="button" class="room-action" data-room-action="angry" aria-label="生气" title="生气"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 9l3 1.5M16 9l-3 1.5"/><path d="M9 16c1-1 2-1.5 3-1.5s2 .5 3 1.5"/></svg></button></li>
+                <li><button type="button" class="room-action" data-room-action="surprised" aria-label="惊讶" title="惊讶"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9.5h.01M15 9.5h.01"/><circle cx="12" cy="15" r="1.7"/></svg></button></li>
+                <li><button type="button" class="room-action" data-room-action="sleeping" aria-label="睡觉" title="睡觉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 15.8A7 7 0 0 1 8.2 7.5a7 7 0 1 0 8.3 8.3Z"/><path d="M17 5.5h2.5L17 8h2.5"/></svg></button></li>
+                <li><button type="button" class="room-action" data-room-action="waving" aria-label="挥手" title="挥手"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5V6.8a1.1 1.1 0 0 1 2.2 0v4.6M10.2 6.2a1.1 1.1 0 0 1 2.2 0v5M12.4 6.7a1.1 1.1 0 0 1 2.2 0v5.3M14.6 8a1.1 1.1 0 0 1 2.2 0v5.6c0 3.1-2 5.4-5.2 5.4-2.5 0-4-1.2-5.2-3.1l-2-3.2c-.7-1.1.6-2.3 1.7-1.4L8 13.2"/></svg></button></li>
+              </ul>
             </div>
           </div>
         </div>
