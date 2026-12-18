@@ -57,10 +57,10 @@ body::before {
   z-index: 7;
   pointer-events: none;
   background:
-    radial-gradient(36% 30% at 16% 18%, rgba(70, 130, 255, .30), transparent 70%),
-    radial-gradient(42% 34% at 86% 80%, rgba(96, 84, 255, .24), transparent 70%),
-    radial-gradient(26% 22% at 70% 14%, rgba(170, 205, 255, .16), transparent 70%),
-    radial-gradient(30% 26% at 22% 84%, rgba(60, 120, 230, .18), transparent 70%);
+    radial-gradient(36% 30% at 16% 18%, rgba(58, 126, 255, .30), transparent 70%),
+    radial-gradient(42% 34% at 86% 80%, rgba(72, 130, 255, .24), transparent 70%),
+    radial-gradient(26% 22% at 70% 14%, rgba(142, 198, 255, .16), transparent 70%),
+    radial-gradient(30% 26% at 22% 84%, rgba(48, 104, 224, .18), transparent 70%);
   mix-blend-mode: screen;
   will-change: transform, opacity;
   animation: auraDrift 18s ease-in-out infinite alternate;
@@ -407,9 +407,10 @@ body.crt .grain { opacity: .16; }
   display: flex;
   flex-direction: column;
   align-items: center;
+  --hero-pad-bottom: calc(54px + env(safe-area-inset-bottom));
   width: 100%;
   max-width: 840px;
-  padding: 0 18px calc(54px + env(safe-area-inset-bottom));
+  padding: 0 18px var(--hero-pad-bottom);
   text-align: center;
 }
 
@@ -1780,7 +1781,7 @@ body[data-scene="0"] .hint { opacity: 0; }
   .arrow.next { right: max(5px, env(safe-area-inset-right)); }
 
   .hero-sub { display: none; }
-  .hero-content { padding-bottom: calc(44px + env(safe-area-inset-bottom)); }
+  .hero-content { --hero-pad-bottom: calc(44px + env(safe-area-inset-bottom)); }
 
   .scene-head { top: calc(62px + env(safe-area-inset-top)); left: 18px; }
   .scene-head .sub { display: none; }
@@ -1843,7 +1844,7 @@ body[data-scene="0"] .hint { opacity: 0; }
   .tri { width: clamp(84px, 19vmin, 150px); }
   .tri-grid { top: 45%; }
 
-  .hero-content { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+  .hero-content { --hero-pad-bottom: calc(30px + env(safe-area-inset-bottom)); }
   .hero-kicker { display: none; }
   .hero-title em { font-size: clamp(46px, 15vmin, 80px); }
   .hero-script { font-size: clamp(17px, 5vmin, 24px); }

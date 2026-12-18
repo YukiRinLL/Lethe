@@ -1,5 +1,5 @@
 .room-scene {
-  background: radial-gradient(ellipse at 50% 40%, #33425f 0%, #1c2740 46%, #101727 100%);
+  background: radial-gradient(ellipse at 50% 40%, #2d4b7d 0%, #16294e 46%, #081226 100%);
 }
 .room-console {
   --panel-width: min(calc(100vw - 12px), calc((100dvh - 150px) * 1.5), 1120px);
@@ -8,8 +8,8 @@
   padding: max(8px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
     max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   background:
-    radial-gradient(ellipse at 50% 38%, #46577d 0%, transparent 58%),
-    linear-gradient(155deg, #3b4868 0%, #283350 36%, #1b243b 70%, #12192b 100%);
+    radial-gradient(ellipse at 50% 38%, #3f63a8 0%, transparent 58%),
+    linear-gradient(155deg, #2a4478 0%, #162c58 36%, #0c1e42 70%, #06122c 100%);
   border: 0; border-radius: 0; box-shadow: inset 0 1px 0 #e9f1ff1f;
 }
 .room-instructions {
@@ -17,8 +17,8 @@
   width: min(100%, 720px); height: 32px; padding: 0; text-align: center; pointer-events: none;
 }
 .room-instructions .room-detail {
-  max-width: 100%; margin: 0; padding: 5px 15px; border: 1px solid #8ea9cf4d; border-radius: 14px;
-  background: linear-gradient(120deg, #1b2139ee, #10172ae6); color: #e8eefb;
+  max-width: 100%; margin: 0; padding: 5px 15px; border: 1px solid #7fa8e84d; border-radius: 14px;
+  background: linear-gradient(120deg, #122548ee, #0a1733e6); color: #e8eefb;
   font: 500 11px/1.45 var(--serif-cn); letter-spacing: .02em; text-align: center;
   text-wrap: balance; overflow-wrap: anywhere;
   box-shadow: 0 4px 18px #06061570, inset 0 1px 0 #e9f1ff14;
@@ -45,7 +45,7 @@
 .room-info-popover {
   position: fixed; z-index: 40; top: calc(54px + env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
   width: min(280px, calc(100vw - 24px)); padding: 9px 11px; border-radius: 12px;
-  border: 1px solid #a8c2e58a; background: linear-gradient(155deg, #1a2744f7, #0b1326fa);
+  border: 1px solid #7aa9ec8a; background: linear-gradient(155deg, #122b58f7, #07152ffa);
   color: #dbe7f8; box-shadow: 0 12px 30px #01030bcc, inset 0 1px 0 #e4efff1c;
   font: 600 11px/1.55 var(--serif-cn); text-align: left; pointer-events: auto;
 }
@@ -59,9 +59,9 @@
 .room-display::before {
   content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -9%; bottom: 8%;
   background:
-    radial-gradient(ellipse at 28% 34%, #a3c3f77a 0%, transparent 58%),
-    radial-gradient(ellipse at 74% 62%, #8b7be07a 0%, transparent 60%),
-    radial-gradient(ellipse at 50% 50%, #6e8fd066 0%, transparent 74%);
+    radial-gradient(ellipse at 28% 34%, #61a0ff80 0%, transparent 58%),
+    radial-gradient(ellipse at 74% 62%, #4d7ff07a 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 50%, #3f70d066 0%, transparent 74%);
   filter: blur(52px); opacity: 1; pointer-events: none;
 }
 .room-screen {
@@ -77,22 +77,49 @@
 .room-screen::after {
   content: ''; position: absolute; inset: 0; border-radius: 18px; z-index: 5; pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 48%, transparent 58%, #2a3c6266 78%, #18243fa6 100%),
+    radial-gradient(ellipse at 50% 48%, transparent 58%, #1f4a8c66 78%, #0d2550a6 100%),
     linear-gradient(118deg, #d4e6ff10 0%, transparent 23%, transparent 72%, #0205102e 100%),
     repeating-linear-gradient(0deg, #05091410 0 1px, transparent 1px 3px);
-  box-shadow: inset 0 0 44px 14px #1a294980;
+  box-shadow: inset 0 0 44px 14px #14356f80;
 }
 .room-map {
   position: relative; width: 100%; aspect-ratio: 3 / 2; border-radius: 18px; overflow: hidden;
-  background: #0f1528; touch-action: none;
+  background: #0a1734; touch-action: none;
 }
 .room-art { display: block; width: 100%; height: 100%; }
 .room-bed-sleep {
   position: absolute; z-index: 1; left: 67.7%; top: 10.9%; width: 39.7%; height: auto;
   image-rendering: pixelated; pointer-events: none; user-select: none;
 }
+.room-folded-note {
+  position: absolute; z-index: 2; left: 62%; top: 72%; width: 8%; aspect-ratio: 520 / 370;
+  translate: -50% -50%; rotate: -6deg; padding: 0; border: 0; border-radius: 8px;
+  background: none; overflow: hidden; cursor: pointer; opacity: 0; visibility: hidden;
+  filter: drop-shadow(0 5px 6px #020612aa) drop-shadow(0 0 8px #f4cf8b45);
+}
+.room-folded-note[hidden] { display: none; }
+.room-folded-note img {
+  position: absolute; left: -44.2%; top: -91.9%; width: 196.9%; max-width: none; height: auto;
+  image-rendering: pixelated; pointer-events: none; user-select: none;
+}
+.room-folded-note.present {
+  visibility: visible; opacity: 1;
+  animation: room-note-fall 1.5s cubic-bezier(.2, .72, .3, 1) both, room-note-glow 2.6s 1.5s ease-in-out infinite;
+}
+.room-folded-note:focus-visible { outline: 2px solid #f4cf8b; outline-offset: 5px; }
+@keyframes room-note-fall {
+  0% { opacity: 0; top: 38%; translate: calc(-50% - 5vw) 0; rotate: 16deg; }
+  12% { opacity: 1; }
+  55% { top: 63%; translate: calc(-50% + 3vw) 0; rotate: -12deg; }
+  82% { top: 73%; translate: calc(-50% - .8vw) 0; rotate: 4deg; }
+  100% { opacity: 1; top: 72%; translate: -50% -50%; rotate: -6deg; }
+}
+@keyframes room-note-glow {
+  0%, 100% { filter: drop-shadow(0 5px 6px #020612aa) drop-shadow(0 0 4px #f4cf8b33); }
+  50% { filter: drop-shadow(0 5px 6px #020612aa) drop-shadow(0 0 12px #f4cf8bbb); }
+}
 .room-character {
-  position: absolute; z-index: 3; width: 13%; max-width: 133px; aspect-ratio: 48 / 43;
+  position: absolute; z-index: 3; width: 17%; max-width: 176px; aspect-ratio: 48 / 43;
   transform: scaleX(var(--facing, 1)); transform-origin: 0 0; pointer-events: none;
 }
 .room-character::before {
@@ -145,6 +172,7 @@
   .room-think-bubble > i { animation: none; opacity: .8; }
   .room-outlines .guided { animation: none; opacity: 1; }
   .room-outlines .flavor { animation: none; opacity: .5; }
+  .room-folded-note.present { animation: none; opacity: 1; visibility: visible; translate: -50% -50%; rotate: -6deg; }
 }
 .room-object {
   position: absolute; z-index: 2; translate: -50% -50%; min-width: 34px; min-height: 32px;
@@ -180,7 +208,7 @@
 }
 .room-guide {
   display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; padding: 5px 9px;
-  background: linear-gradient(120deg, #17162fee, #10172ae6); border: 1px solid #8a70825e;
+  background: linear-gradient(120deg, #102449ee, #0a1733e6); border: 1px solid #5c8ad25e;
   border-radius: 12px; box-shadow: 0 4px 16px #06061570;
 }
 .room-guide > div { min-width: 0; }
@@ -197,8 +225,8 @@
 .room-expressions-toggle {
   position: relative; width: 50px; height: 50px; padding: 0; display: grid; place-items: center;
   border-radius: 12px; border: 1px solid #a9c2e5a6; color: #e6f0ff; cursor: pointer;
-  background: linear-gradient(150deg, #40557b 0%, #243554 40%, #111b30 100%);
-  box-shadow: 0 4px 0 #0a1120, 0 9px 18px #020611b3, inset 0 1px 0 #f0f6ff45, inset 0 -4px 9px #060c19a6;
+  background: linear-gradient(150deg, #3565ad 0%, #1b3f78 40%, #0a1d42 100%);
+  box-shadow: 0 4px 0 #06142e, 0 9px 18px #020611b3, inset 0 1px 0 #f0f6ff45, inset 0 -4px 9px #060c19a6;
   touch-action: manipulation;
   transition: transform .16s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
@@ -220,14 +248,14 @@
   position: absolute; z-index: 8; right: 0; bottom: calc(100% + 10px);
   display: grid; grid-template-columns: repeat(4, 38px); gap: 5px;
   margin: 0; padding: 8px; list-style: none;
-  background: linear-gradient(155deg, #2d3959f5, #121b30f8); border: 1px solid #a8c2e58a;
+  background: linear-gradient(155deg, #1e427cf5, #0a1b3df8); border: 1px solid #7fa9ea8a;
   border-radius: 14px; box-shadow: 0 10px 28px #01030bcc, inset 0 1px 0 #e4efff26;
 }
 .room-actions[hidden] { display: none; }
 .room-actions li { display: block; }
 .room-action {
   width: 38px; height: 38px; padding: 0; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid #9eb9dd70; background: linear-gradient(155deg, #263850e6, #0e182be8);
+  border: 1px solid #7fb0f070; background: linear-gradient(155deg, #21467fe6, #0a1b3ae8);
   color: #dbe7f8; cursor: pointer; box-shadow: 0 3px 8px #02061173; touch-action: manipulation;
 }
 .room-action svg {
@@ -237,7 +265,7 @@
 .room-action:is(:hover, :focus-visible) { border-color: #c7daf7; color: #fff; }
 .room-action.active {
   border-color: #f4cf8b; color: #fff3d8;
-  background: linear-gradient(155deg, #3b3347f2, #15182ded); box-shadow: 0 0 10px #f0c57955;
+  background: linear-gradient(155deg, #3c3a55f2, #101f42ed); box-shadow: 0 0 10px #f0c57955;
 }
 .room-action-think { border-color: #e0bd7d9c; color: #ffedcf; }
 .stage { touch-action: pan-y; }

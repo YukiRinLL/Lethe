@@ -36,13 +36,13 @@
     { name: '蝴蝶标本', pages: [3], hit: [.455, .12, .08, .13], foot: [.455, .50] },
     { name: '旧电视', pages: [11, 4], hit: [.629, .285, .12, .16], foot: [.63, .50] },
     { name: '功能机', pages: [14], hit: [.734, .295, .052, .145], foot: [.735, .50] },
-    { name: '塔罗桌', pages: [5, 6], hit: [.436, .373, .205, .17], foot: [.445, .50] },
+    { name: '塔罗桌', pages: [5], hit: [.436, .373, .205, .17], foot: [.445, .50] },
     { name: '水母瓶', pages: [7], hit: [.534, .108, .075, .12], foot: [.545, .50] },
     { name: '台灯', pages: [8, 12], hit: [.262, .294, .06, .13], foot: [.275, .50] },
     { name: '黑猫', pages: [13], hit: [.138, .317, .083, .09], foot: [.20, .50] },
     { name: '门', pages: [9], hit: [.919, .783, .105, .27], foot: [.831, .815] },
     { name: '月相仪', pages: [10], hit: [.077, .55, .082, .12], foot: [.185, .60], optional: true },
-    { name: '床', pages: [6], hit: [.876, .40, .116, .29], foot: [.79, .62], optional: true, sleep: true }
+    { name: '床', pages: [], hit: [.876, .40, .116, .29], foot: [.79, .62], optional: true, sleep: true }
   ];
   var sequence = [0, ROOM, 1, 2, 10, 3, 11, 4, 14, 5, 6, 7, 8, 12, 13, 9];
   var roomRoute = [];
@@ -829,6 +829,8 @@
       stopRoomWalk();
       hideRoomDetail();
       resetRoomSleep();
+      clearTimeout(roomNoteTimer);
+      roomNoteTimer = 0;
       roomProgressWrap.hidden = true;
       setRoomInfo(false);
     }
@@ -1699,6 +1701,7 @@
   var roomCharacter = $('#roomCharacter');
   var roomSprite = $('#roomSprite');
   var roomBedSleep = $('#roomBedSleep');
+  var roomFoldedNote = $('#roomFoldedNote');
   var roomDetail = $('#roomDetail');
   var roomProgressWrap = $('#roomProgressWrap');
   var roomProgress = $('#roomProgress');
@@ -1712,7 +1715,8 @@
   var roomActionButtons = $$('.room-action');
   var roomVisited = new Set();
   var roomFlavorSeen = new Set();
-  var roomBedSeen = false, roomSleeping = false, roomSleepTimer = 0;
+  var roomBedSeen = false, roomSleeping = false, roomBedTimer = 0;
+  var roomNoteDropped = false, roomNoteTimer = 0;
   var roomX = .49, roomY = .76, roomFacing = 'front', roomFlip = 1;
   var roomTarget = null, roomFrame = 0, roomLast = 0, roomStride = 0;
   var roomAction = null, roomActionTimer = 0, roomDetailTimer = 0, roomFlavorTimer = 0;
@@ -1801,6 +1805,7 @@
     roomProgressWrap.hidden = false;
     roomProgress.textContent = count + ' / ' + required.length;
     roomInfoNext.textContent = '接下来：' + (next ? next.name : '记忆已找齐');
+    updateRoomNote(count, required.length);
     var thoughts = [
       '「窗上还留着一点月光。原来夜没有走远。」',
       '「这里的一切都很安静，像有人刚刚离开。」',
@@ -1863,11 +1868,22 @@
   }
 
   function resetRoomSleep() {
-    clearTimeout(roomSleepTimer);
-    roomSleepTimer = 0;
+    clearTimeout(roomBedTimer);
+    roomBedTimer = 0;
     roomSleeping = false;
     roomBedSleep.hidden = true;
     roomCharacter.hidden = false;
+  }
+
+  function wakeRoom() {
+    if (!roomSleeping) return;
+    resetRoomSleep();
+    if (state.scene === ROOM) {
+      paintCharacter(0);
+      roomStops.forEach(function (stop) {
+        if (stop.sleep) stop.outline.setAttribute('class', roomBedSeen ? 'flavor seen' : 'flavor');
+      });
+    }
   }
 
   function startRoomSleep(stop) {
@@ -1882,10 +1898,37 @@
     stop.outline.setAttribute('class', 'flavor seen active');
     roomThought.textContent = '「晚安，愿梦把没说完的话轻轻折好。」';
     AudioFX.tick();
-    roomSleepTimer = setTimeout(function () {
-      if (state.scene !== ROOM || !roomSleeping) return;
-      goTo(roomPendingPage(stop) ?? stop.pages[0], stop.pages);
-    }, 1400);
+    clearTimeout(roomBedTimer);
+    roomBedTimer = setTimeout(function () {
+      roomBedTimer = 0;
+      if (roomSleeping) stop.outline.setAttribute('class', 'flavor seen');
+    }, 1800);
+  }
+
+  function updateRoomNote(count, total) {
+    if (roomNoteDropped) {
+      roomFoldedNote.hidden = false;
+      roomFoldedNote.classList.add('present');
+      return;
+    }
+    var shouldShow = count >= Math.ceil(total / 2);
+    if (!shouldShow) {
+      clearTimeout(roomNoteTimer);
+      roomNoteTimer = 0;
+      roomFoldedNote.hidden = true;
+      roomFoldedNote.classList.remove('present');
+      return;
+    }
+    clearTimeout(roomNoteTimer);
+    roomFoldedNote.hidden = true;
+    roomFoldedNote.classList.remove('present');
+    roomNoteTimer = setTimeout(function () {
+      roomNoteTimer = 0;
+      if (state.scene !== ROOM) return;
+      roomNoteDropped = true;
+      roomFoldedNote.hidden = false;
+      roomFoldedNote.classList.add('present');
+    }, 650);
   }
 
   function showRoomFlavor(stop) {
@@ -1925,7 +1968,8 @@
   }
 
   function startRoomThinking() {
-    if (roomThinking || state.busy || roomSleeping || state.scene !== ROOM) return;
+    if (roomThinking || state.busy || state.scene !== ROOM) return;
+    if (roomSleeping) wakeRoom();
     stopRoomWalk();
     roomThinking = true;
     showRoomEmote('thinking');
@@ -1939,7 +1983,8 @@
   }
 
   function triggerRoomAction(name) {
-    if (state.scene !== ROOM || state.busy || roomSleeping) return;
+    if (state.scene !== ROOM || state.busy) return;
+    if (roomSleeping) wakeRoom();
     if (name === 'thinking') { startRoomThinking(); return; }
     var spec = roomActions[name];
     if (!spec) return;
@@ -1978,10 +2023,24 @@
     });
   });
 
+  roomFoldedNote.addEventListener('click', function (event) {
+    event.stopPropagation();
+    if (state.busy || state.scene !== ROOM) return;
+    if (roomSleeping) wakeRoom();
+    hideRoomDetail();
+    AudioFX.tick();
+    goTo(6, [6]);
+  });
+
   function openRoomStop(stop) {
     if (stop.flavor) { showRoomFlavor(stop); return; }
-    if (stop.button.disabled || roomSleeping) return;
-    if (stop.sleep) { startRoomSleep(stop); return; }
+    if (stop.button.disabled) return;
+    if (stop.sleep) {
+      if (roomSleeping) { wakeRoom(); AudioFX.tick(); }
+      else startRoomSleep(stop);
+      return;
+    }
+    if (roomSleeping) { wakeRoom(); return; }
     AudioFX.tick();
     hideRoomDetail();
     goTo(roomPendingPage(stop) ?? stop.pages[0], stop.pages);
@@ -2040,7 +2099,9 @@
     button.disabled = !flavor;
     ['left', 'top', 'width', 'height'].forEach(function (property, index) { button.style[property] = stop.hit[index] * 100 + '%'; });
     button.addEventListener('click', function () {
-      if (!state.busy && !roomSleeping && !button.disabled) moveRoomTo(stop.foot[0], stop.foot[1], stop);
+      if (state.busy || button.disabled) return;
+      if (roomSleeping) { wakeRoom(); return; }
+      moveRoomTo(stop.foot[0], stop.foot[1], stop);
     });
     roomMap.appendChild(button);
     stop.button = button;
@@ -2055,10 +2116,11 @@
   roomDecor.forEach(function (stop) { createRoomObject(stop, stop.contour, true); });
 
   roomMap.addEventListener('click', function (e) {
-    if (state.busy || roomSleeping || e.target.closest('button')) return;
+    if (state.busy || e.target.closest('button')) return;
     var bounds = roomMap.getBoundingClientRect();
     var y = Math.max(.49, Math.min(.93, (e.clientY - bounds.top) / bounds.height));
     var x = Math.max(.16, Math.min(y < .61 ? .79 : .84, (e.clientX - bounds.left) / bounds.width));
+    if (roomSleeping) wakeRoom();
     moveRoomTo(x, y);
   });
 
@@ -2126,7 +2188,7 @@
   FX.setScene(0);
 
   function prepareExperience() {
-    var prelude = $('#prelude');
+    var heroLoading = $('#heroLoading');
     var status = $('#preludeStatus');
     var progress = $('#preludeProgress');
     var retry = $('#preludeRetry');
@@ -2163,9 +2225,10 @@
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      prelude.classList.add('failed');
+      heroLoading.classList.add('failed');
       status.textContent = message;
       retry.hidden = false;
+      $('#experience').removeAttribute('inert');
     }
     retry.addEventListener('click', function () { location.reload(); });
     Promise.all(jobs.map(function (job) {
@@ -2178,7 +2241,7 @@
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      prelude.hidden = true;
+      heroLoading.hidden = true;
       $('#experience').removeAttribute('inert');
       document.body.classList.remove('is-loading');
     }, function () { fail('部分资源未能加载，请重试。'); });
