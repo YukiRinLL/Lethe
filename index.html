@@ -491,20 +491,49 @@
     </section>
 
     <section class="scene room-scene" data-scene="15" aria-label="记忆房间">
-      <div class="room-map" id="roomMap">
-        <img class="room-art" src="assets/room.png" alt="像素房间，摆放着塔罗桌、电视、功能机和标本" draggable="false">
-        <svg class="room-outlines" viewBox="0 0 1536 1024" aria-hidden="true"></svg>
-        <div class="room-character" id="roomCharacter" aria-hidden="true">
-          <img id="roomSprite" alt="" draggable="false">
-        </div>
-      </div>
       <div class="room-instructions">
-        <p>点地面移动 · 点亮边的物件互动</p>
+        <p>点地面或拖动摇杆移动 · 点亮边的物件互动</p>
         <p id="roomGuide" aria-live="polite"></p>
       </div>
-      <div class="room-guide">
-        <img src="assets/profile.jpg" alt="" draggable="false">
-        <div><span class="room-guide-label" lang="fr">En pensée</span><p id="roomThought" aria-live="polite"></p></div>
+      <div class="room-console">
+        <div class="room-console-head">
+          <span class="room-console-brand">LÉTHÉ <i>· La Chambre</i></span>
+          <span class="room-console-led" aria-hidden="true"></span>
+        </div>
+        <div class="room-screen">
+          <div class="room-map" id="roomMap">
+            <img class="room-art" src="assets/room.png" alt="像素房间，摆放着塔罗桌、电视、功能机和标本" draggable="false">
+            <svg class="room-outlines" viewBox="0 0 1536 1024" aria-hidden="true"></svg>
+            <div class="room-character" id="roomCharacter" aria-hidden="true">
+              <img id="roomSprite" alt="" draggable="false">
+              <span class="room-think-bubble"><i></i><i></i><i></i></span>
+            </div>
+          </div>
+          <div class="room-dialog">
+            <p class="room-detail" id="roomDetail" aria-live="polite" hidden></p>
+            <div class="room-guide">
+              <img src="assets/profile.jpg" alt="" draggable="false">
+              <div><span class="room-guide-label" lang="fr">En pensée</span><p id="roomThought" aria-live="polite"></p></div>
+            </div>
+          </div>
+        </div>
+        <div class="room-console-foot">
+          <div class="room-controls">
+            <div class="room-joystick" id="roomJoystick" role="group" aria-label="角色移动摇杆">
+              <span class="room-joystick-knob" id="roomJoystickKnob" aria-hidden="true"></span>
+            </div>
+            <div class="room-actions" id="roomActions" role="group" aria-label="角色动作">
+              <button type="button" class="room-action room-action-think" data-room-action="thinking">思考</button>
+              <button type="button" class="room-action" data-room-action="talking">说话</button>
+              <button type="button" class="room-action" data-room-action="smile">微笑</button>
+              <button type="button" class="room-action" data-room-action="happy">开心</button>
+              <button type="button" class="room-action" data-room-action="angry">生气</button>
+              <button type="button" class="room-action" data-room-action="surprised">惊讶</button>
+              <button type="button" class="room-action" data-room-action="sleeping">睡觉</button>
+              <button type="button" class="room-action" data-room-action="waving">挥手</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>

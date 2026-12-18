@@ -33,15 +33,15 @@
   var ROOM = 15;
   var roomStops = [
     { name: '窗户', pages: [1, 2, 10], hit: [.18, .18, .18, .19], foot: [.24, .50] },
-    { name: '蝴蝶标本', pages: [3], hit: [.455, .105, .068, .09], foot: [.435, .51] },
-    { name: '旧电视', pages: [11, 4, 14], hit: [.629, .28, .115, .15], foot: [.63, .51] },
-    { name: '塔罗桌', pages: [5, 6], hit: [.435, .311, .188, .146], foot: [.48, .51] },
-    { name: '水母瓶', pages: [7], hit: [.531, .106, .054, .11], foot: [.548, .51] },
-    { name: '台灯', pages: [8, 12], hit: [.262, .294, .055, .117], foot: [.275, .50] },
-    { name: '黑猫', pages: [13], hit: [.138, .317, .083, .085], foot: [.2, .50] },
+    { name: '蝴蝶标本', pages: [3], hit: [.455, .12, .08, .13], foot: [.455, .50] },
+    { name: '旧电视', pages: [11, 4], hit: [.629, .285, .12, .16], foot: [.63, .50] },
+    { name: '功能机', pages: [14], hit: [.734, .295, .052, .145], foot: [.735, .50] },
+    { name: '塔罗桌', pages: [5, 6], hit: [.436, .373, .205, .17], foot: [.445, .50] },
+    { name: '水母瓶', pages: [7], hit: [.534, .108, .075, .12], foot: [.545, .50] },
+    { name: '台灯', pages: [8, 12], hit: [.262, .294, .06, .13], foot: [.275, .50] },
+    { name: '黑猫', pages: [13], hit: [.138, .317, .083, .09], foot: [.20, .50] },
     { name: '门', pages: [9], hit: [.919, .783, .105, .27], foot: [.831, .815] },
-    { name: '功能机', pages: [14], hit: [.734, .291, .046, .126], foot: [.735, .51], optional: true },
-    { name: '月相仪', pages: [10], hit: [.077, .55, .08, .118], foot: [.185, .60], optional: true },
+    { name: '月相仪', pages: [10], hit: [.077, .55, .082, .12], foot: [.185, .60], optional: true },
     { name: '床', pages: [6], hit: [.876, .40, .116, .29], foot: [.79, .62], optional: true }
   ];
   var sequence = [0, ROOM, 1, 2, 10, 3, 11, 4, 14, 5, 6, 7, 8, 12, 13, 9];
@@ -51,14 +51,36 @@
     'M167 69H382V117H405V287H165Z',
     'M650 57H754V145H650Z',
     'M875 222L893 205H950L930 166L938 158L966 192L1009 157L1017 165L991 203H1034L1054 222V375H873Z',
+    'M1097 263L1107 251H1128V228H1138V252L1154 264V353L1145 363H1100Z',
     'M516 259L534 247H802L824 263V399L811 409H525L513 395Z',
     'M795 48H837L858 67V138L843 151H791L776 136V68Z',
     'M386 242H417L435 272L438 295L426 307H407V327L427 338V352H375V338L391 327V307H374L361 297L363 274Z',
     'M148 341L158 323L180 308L206 302L211 275L226 281L239 277L255 269L259 300L250 319L260 343L246 355H166Z',
     'M1321 951V729Q1321 651 1408 639Q1491 638 1504 730V951Z',
-    'M1097 263L1107 251H1128V228H1138V252L1154 264V353L1145 363H1100Z',
     'M107 498H126V507Q155 507 169 539V556L152 572L130 584V601L144 607V619H89V607L105 601V584L83 574L66 557V540Q79 512 107 507Z',
     'M1243 253L1265 235L1287 245H1407L1429 233L1450 251V598H1238V360Z'
+  ];
+  var roomDecor = [
+    { name: '星罐', hit: [.389, .108, .062, .105], foot: [.40, .50],
+      contour: 'M569 62H622L628 76V146L616 154H578L566 144V78Z',
+      detail: '玻璃罐里封着一颗不会熄灭的小星，像被谁悄悄留下来的愿望。',
+      thought: '「它还记得怎么发光，只是不再照亮谁了。」' },
+    { name: '月亮挂饰', hit: [.646, .092, .07, .11], foot: [.63, .50],
+      contour: 'M955 54H1032V76H1022V96H1038V112H1019V133H1035V150H950V133H967V112H948V96H967V76H955Z',
+      detail: '月亮与星星吊饰轻轻相碰，发出几乎听不见的声响。',
+      thought: '「小时候，我总以为它们在替我数夜。」' },
+    { name: '墙上星画', hit: [.026, .255, .04, .15], foot: [.17, .56],
+      contour: 'M8 184H54V338H8Z',
+      detail: '左墙的星图框已经褪了色，玻璃上落着薄薄一层灰。',
+      thought: '「画里的星，比窗外那轮月亮还要旧。」' },
+    { name: '书架', hit: [.07, .76, .12, .32], foot: [.18, .74],
+      contour: 'M30 606H190V930H28Z',
+      detail: '书架下层塞着旧书，书脊上的字早已模糊，只剩下折角还固执地翘着。',
+      thought: '「有些句子，我已经忘了是谁念给我听的。」' },
+    { name: '旧书与垂藤', hit: [.825, .135, .12, .16], foot: [.78, .50],
+      contour: 'M1172 70H1388V218H1350V190H1300V155H1240V160H1172Z',
+      detail: '书架顶端摆着几本旧书，一盆藤蔓安静地从书旁垂下来。',
+      thought: '「它长得这么慢，是不是也在等一句没说完的话？」' }
   ];
   var CHAPTER_PAGE = { 1: 1, 2: 3, 3: 5, 4: 7, 5: 9 };
   var gates = {
@@ -67,7 +89,8 @@
     3: '先触碰雨窗上的蝴蝶',
     11: '先轻触城市画面，播放星轨',
     4: '先轻触电视屏幕',
-    7: '先唤醒全部四只水母'
+    7: '先唤醒全部四只水母',
+    14: '先按亮起的键发送讯息'
   };
   var clearedGates = new Set();
   var bridgeTouches = new Set();
@@ -760,8 +783,10 @@
   }
 
   function onEnter(n) {
-    if (n === ROOM) updateRoomGuide();
-    else if (n !== 0) roomVisited.add(n);
+    if (n === ROOM) {
+      hideRoomDetail();
+      updateRoomGuide();
+    } else if (n !== 0) roomVisited.add(n);
     if (n === 1 || n === 9) {
       $$('.draggable', scenes[n]).forEach(function (star, index) {
         if (!star.classList.contains('sinking') && star.style.opacity !== '0') fadeInStar(star, index * 170);
@@ -800,7 +825,10 @@
     if (state.scene === 9) s5Guide.classList.remove('playing');
     if (state.scene === 11) from.classList.remove('exposing');
     if (state.scene === 3) clearFlutter();
-    if (state.scene === ROOM) stopRoomWalk();
+    if (state.scene === ROOM) {
+      stopRoomWalk();
+      hideRoomDetail();
+    }
 
     state.busy = true;
     state.scene = n;
@@ -1197,6 +1225,7 @@
       phone.hidden = true;
       $('#phoneReceipt').hidden = false;
       HINTS[14] = '讯息已发送';
+      clearGate(14);
       signalPageReady();
       AudioFX.chime();
     } else {
@@ -1637,29 +1666,62 @@
   var roomMap = $('#roomMap');
   var roomCharacter = $('#roomCharacter');
   var roomSprite = $('#roomSprite');
+  var roomDetail = $('#roomDetail');
+  var roomJoystick = $('#roomJoystick');
+  var roomJoystickKnob = $('#roomJoystickKnob');
+  var roomActionButtons = $$('.room-action');
   var roomVisited = new Set();
   var roomX = .49, roomY = .76, roomFacing = 'front', roomFlip = 1;
   var roomTarget = null, roomFrame = 0, roomLast = 0, roomStride = 0;
-  // Frames shift horizontally on their transparent canvases; align the silhouette to its floor point.
-  var roomAnchors = { front: [32.5, 27.5, 21.5], side_right: [30, 26, 22], back: [31, 28, 23] };
+  var roomStick = { x: 0, y: 0, mag: 0, active: false, id: null };
+  var roomAction = null, roomActionTimer = 0, roomDetailTimer = 0, roomFlavorTimer = 0;
+  var roomThinking = false;
+  var roomThoughtIndex = 0;
+  var roomThoughts = [
+    '「如果影子比我先到家，它会替我开灯吗？」',
+    '「月亮每晚都换一副表情，是不是也在练习忘记？」',
+    '「雨落进河里以后，会不会记得自己曾经是云？」',
+    '「钟表停在三点十七分，也许它只是想把那个梦做完。」',
+    '「如果梦也有重量，沉进河里的那一颗，现在漂到哪儿了？」',
+    '「被遗忘的事，会不会在房间的另一面继续生活？」',
+    '「星星隔着这么远还在眨眼，它们一定也有很多话没说完。」'
+  ];
+  var roomFrameNames = ['01_idle', '02_walk_left_leg', '03_walk_right_leg', '04_run_left_leg', '05_run_right_leg',
+    '06_talking', '07_smile', '08_happy', '09_angry', '10_surprised', '11_sleeping', '12_waving'];
+  var roomAnchors = {
+    front: [[31.2, 38], [25.6, 38], [20.7, 38], [13.4, 38], [32.9, 37], [25.5, 37],
+      [20.6, 38], [14.5, 37], [31.7, 37], [26.1, 37], [20.5, 37], [13.9, 37]],
+    side_right: [[29.5, 38], [26.2, 38], [22.1, 38], [17.2, 38], [29.3, 37], [25.4, 38],
+      [22.4, 38], [17.2, 38], [29.6, 38], [25.6, 38], [21.5, 38], [17.3, 38]],
+    back: [[30.6, 38], [26.3, 38], [23.2, 38], [16.1, 38], [31.7, 37], [24.5, 37],
+      [21.2, 37], [17.0, 37], [29.9, 37], [25.9, 37], [19.9, 37], [15.0, 37]]
+  };
   var roomFrames = {};
   ['front', 'side_right', 'back'].forEach(function (direction) {
-    roomFrames[direction] = ['01_idle', '02_walk_left_leg', '03_walk_right_leg'].map(function (frame) {
+    roomFrames[direction] = roomFrameNames.map(function (frame) {
       var img = new Image();
       img.src = 'assets/pixel_character_three_directions/original_48x43/' + direction + '/' + frame + '.png';
       return img;
     });
   });
+  var roomActions = {
+    talking: { frame: 5, duration: 2200 },
+    smile: { frame: 6, duration: 1800 },
+    happy: { frame: 7, duration: 1900 },
+    angry: { frame: 8, duration: 1700 },
+    surprised: { frame: 9, duration: 1700 },
+    sleeping: { frame: 10, duration: 3000 },
+    waving: { frame: 11, duration: 1800 }
+  };
 
   function paintCharacter(frame) {
     roomCharacter.style.left = roomX * 100 + '%';
     roomCharacter.style.top = roomY * 100 + '%';
     roomCharacter.style.setProperty('--facing', roomFlip);
+    var anchor = roomAnchors[roomFacing][frame] || roomAnchors[roomFacing][0];
     var src = roomFrames[roomFacing][frame].src;
-    if (roomSprite.src !== src) {
-      roomSprite.style.transform = 'translate(' + (-roomAnchors[roomFacing][frame] / 48 * 100) + '%, ' + (-38 / 43 * 100) + '%)';
-      roomSprite.src = src;
-    }
+    if (roomSprite.src !== src) roomSprite.src = src;
+    roomSprite.style.transform = 'translate(' + (-anchor[0] / 48 * 100) + '%, ' + (-anchor[1] / 43 * 100) + '%)';
   }
   paintCharacter(0);
 
@@ -1676,6 +1738,10 @@
       stop.button.disabled = !done && stop !== next;
       stop.outline.setAttribute('class', stop === next ? 'guided' : done ? 'visited' : '');
     });
+    roomDecor.forEach(function (stop) {
+      stop.button.disabled = false;
+      stop.outline.setAttribute('class', 'flavor');
+    });
     $('#roomGuide').textContent = (next ? '接下来：' + next.name : '记忆已找齐') + ' · ' + count + ' / ' + required.length;
     var thoughts = [
       '「窗上还留着一点月光。原来夜没有走远。」',
@@ -1687,50 +1753,168 @@
       : '「原来我一直想留住的，只是这一点光。」';
   }
 
+  function hideRoomDetail() {
+    clearTimeout(roomDetailTimer);
+    roomDetailTimer = 0;
+    roomDetail.hidden = true;
+  }
+
+  function resetRoomStick() {
+    roomStick.x = roomStick.y = roomStick.mag = 0;
+    roomStick.active = false;
+    roomStick.id = null;
+    roomJoystick.classList.remove('active');
+    roomJoystickKnob.style.transform = 'translate(0, 0)';
+  }
+
+  function clearRoomAction() {
+    clearTimeout(roomActionTimer);
+    roomActionTimer = 0;
+    roomAction = null;
+    roomThinking = false;
+    roomCharacter.classList.remove('thinking');
+    roomActionButtons.forEach(function (button) { button.classList.remove('active'); });
+  }
+
   function stopRoomWalk() {
     cancelAnimationFrame(roomFrame);
     roomFrame = roomLast = roomStride = 0;
     roomTarget = null;
-    roomStops.forEach(function (stop) { stop.button.classList.remove('approaching'); });
+    resetRoomStick();
+    clearRoomAction();
+    roomStops.concat(roomDecor).forEach(function (stop) { stop.button.classList.remove('approaching'); });
     paintCharacter(0);
   }
 
+  function showRoomFlavor(stop) {
+    clearTimeout(roomDetailTimer);
+    clearTimeout(roomFlavorTimer);
+    roomDetail.textContent = stop.detail;
+    roomDetail.hidden = false;
+    roomThought.textContent = stop.thought;
+    roomDecor.forEach(function (item) { item.outline.classList.remove('active'); });
+    stop.outline.classList.add('active');
+    roomFlavorTimer = setTimeout(function () { stop.outline.classList.remove('active'); }, 2800);
+    roomDetailTimer = setTimeout(function () { roomDetail.hidden = true; }, 6500);
+    AudioFX.tick();
+  }
+
+  function speakRoomThought() {
+    if (state.scene !== ROOM || !roomThinking) return;
+    roomThinking = false;
+    roomCharacter.classList.remove('thinking');
+    roomThought.textContent = roomThoughts[roomThoughtIndex % roomThoughts.length];
+    roomThoughtIndex++;
+    roomAction = roomActions.talking;
+    roomActionButtons.forEach(function (button) {
+      button.classList.toggle('active', button.dataset.roomAction === 'talking');
+    });
+    paintCharacter(roomAction.frame);
+    AudioFX.pluck();
+    clearTimeout(roomActionTimer);
+    roomActionTimer = setTimeout(function () {
+      clearRoomAction();
+      if (state.scene === ROOM) paintCharacter(0);
+    }, roomAction.duration);
+  }
+
+  function startRoomThinking() {
+    if (roomThinking || state.busy || state.scene !== ROOM) return;
+    stopRoomWalk();
+    roomThinking = true;
+    roomCharacter.classList.add('thinking');
+    roomActionButtons.forEach(function (button) {
+      button.classList.toggle('active', button.dataset.roomAction === 'thinking');
+    });
+    roomAction = { frame: 6, duration: 1800, thinking: true };
+    paintCharacter(roomAction.frame);
+    AudioFX.tick();
+    roomActionTimer = setTimeout(speakRoomThought, roomAction.duration);
+  }
+
+  function triggerRoomAction(name) {
+    if (state.scene !== ROOM || state.busy) return;
+    if (name === 'thinking') { startRoomThinking(); return; }
+    var spec = roomActions[name];
+    if (!spec) return;
+    stopRoomWalk();
+    roomAction = spec;
+    roomActionButtons.forEach(function (button) {
+      button.classList.toggle('active', button.dataset.roomAction === name);
+    });
+    paintCharacter(spec.frame);
+    AudioFX.tick();
+    roomActionTimer = setTimeout(function () {
+      clearRoomAction();
+      if (state.scene === ROOM) paintCharacter(0);
+    }, spec.duration);
+  }
+
+  roomActionButtons.forEach(function (button) {
+    button.addEventListener('click', function () { triggerRoomAction(button.dataset.roomAction); });
+  });
+
   function openRoomStop(stop) {
+    if (stop.flavor) { showRoomFlavor(stop); return; }
     if (stop.button.disabled) return;
     AudioFX.tick();
+    hideRoomDetail();
     goTo(roomPendingPage(stop) ?? stop.pages[0], stop.pages);
   }
 
   function walkRoom(now) {
     roomFrame = 0;
-    if (state.scene !== ROOM || !roomTarget) return;
+    if (state.scene !== ROOM) return;
     var dt = Math.min(.04, (now - (roomLast || now - 16)) / 1000);
     roomLast = now;
-    var dx = roomTarget.x - roomX, dy = roomTarget.y - roomY;
-    var distance = Math.hypot(dx, dy * 2 / 3);
-    var step = dt * .62;
-    if (distance <= step) {
-      var stop = roomTarget.stop;
-      roomX = roomTarget.x;
-      roomY = roomTarget.y;
-      stopRoomWalk();
-      if (stop) openRoomStop(stop);
+    var moveX = 0, moveY = 0, dirX = 0, dirY = 0, moving = false;
+    if (roomTarget) {
+      var dx = roomTarget.x - roomX, dy = roomTarget.y - roomY;
+      var distance = Math.hypot(dx, dy * 2 / 3);
+      var step = dt * .62;
+      if (distance <= step) {
+        var stop = roomTarget.stop;
+        roomX = roomTarget.x;
+        roomY = roomTarget.y;
+        stopRoomWalk();
+        if (stop) openRoomStop(stop);
+        return;
+      }
+      if (distance) {
+        moveX = dx / distance * step;
+        moveY = dy / distance * step;
+        dirX = dx;
+        dirY = dy;
+        moving = true;
+      }
+    } else if (roomStick.active) {
+      if (roomStick.mag > .06) {
+        moveX = roomStick.x * dt * .62;
+        moveY = roomStick.y * dt * .62;
+        dirX = roomStick.x;
+        dirY = roomStick.y;
+        moving = true;
+      }
+    } else {
+      paintCharacter(roomAction ? roomAction.frame : 0);
       return;
     }
-    if (distance) {
-      roomX = Math.max(.16, Math.min(.84, roomX + dx / distance * step));
-      roomY = Math.max(.49, Math.min(.93, roomY + dy / distance * step));
+    if (moving) {
+      roomX = Math.max(.16, Math.min(.84, roomX + moveX));
+      roomY = Math.max(.49, Math.min(.93, roomY + moveY));
       if (roomY < .61) roomX = Math.min(roomX, .79);
-      if (Math.abs(dx) > Math.abs(dy) * .7) {
+      if (Math.abs(dirX) > Math.abs(dirY) * .7) {
         roomFacing = 'side_right';
-        roomFlip = dx < 0 ? -1 : 1;
+        roomFlip = dirX < 0 ? -1 : 1;
       } else {
-        roomFacing = dy < 0 ? 'back' : 'front';
+        roomFacing = dirY < 0 ? 'back' : 'front';
         roomFlip = 1;
       }
+      roomStride += Math.hypot(moveX, moveY);
+      paintCharacter(reduced ? 0 : 1 + Math.floor(roomStride / .074) % 2);
+    } else {
+      paintCharacter(roomAction ? roomAction.frame : 0);
     }
-    roomStride += step;
-    paintCharacter(reduced ? 0 : 1 + Math.floor(roomStride / .074) % 2);
     roomFrame = requestAnimationFrame(walkRoom);
   }
 
@@ -1741,20 +1925,75 @@
     roomFrame = requestAnimationFrame(walkRoom);
   }
 
-  roomStops.forEach(function (stop, index) {
+  function updateRoomStick(event) {
+    var rect = roomJoystick.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    var max = rect.width * .30;
+    var dx = event.clientX - cx, dy = event.clientY - cy;
+    var length = Math.hypot(dx, dy);
+    if (length > max) {
+      dx = dx / length * max;
+      dy = dy / length * max;
+      length = max;
+    }
+    roomStick.x = dx / max;
+    roomStick.y = dy / max;
+    roomStick.mag = Math.min(1, length / max);
+    roomJoystickKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+  }
+
+  function startRoomStick(event) {
+    if (state.busy || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    stopRoomWalk();
+    roomStick.active = true;
+    roomStick.id = event.pointerId;
+    roomJoystick.classList.add('active');
+    try { roomJoystick.setPointerCapture(event.pointerId); } catch (error) {}
+    updateRoomStick(event);
+    roomFrame = requestAnimationFrame(walkRoom);
+  }
+
+  function moveRoomStick(event) {
+    if (!roomStick.active || event.pointerId !== roomStick.id) return;
+    event.preventDefault();
+    updateRoomStick(event);
+  }
+
+  function endRoomStick(event) {
+    if (!roomStick.active || event.pointerId !== roomStick.id) return;
+    try { roomJoystick.releasePointerCapture(event.pointerId); } catch (error) {}
+    stopRoomWalk();
+  }
+
+  roomJoystick.addEventListener('pointerdown', startRoomStick);
+  roomJoystick.addEventListener('pointermove', moveRoomStick);
+  roomJoystick.addEventListener('pointerup', endRoomStick);
+  roomJoystick.addEventListener('pointercancel', endRoomStick);
+  roomJoystick.addEventListener('lostpointercapture', endRoomStick);
+
+  function createRoomObject(stop, contour, flavor) {
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'room-object';
     button.setAttribute('aria-label', stop.name);
-    button.disabled = true;
+    button.disabled = !flavor;
     ['left', 'top', 'width', 'height'].forEach(function (property, index) { button.style[property] = stop.hit[index] * 100 + '%'; });
-    button.addEventListener('click', function () { if (!state.busy && !button.disabled) moveRoomTo(stop.foot[0], stop.foot[1], stop); });
+    button.addEventListener('click', function () {
+      if (!state.busy && !button.disabled) moveRoomTo(stop.foot[0], stop.foot[1], stop);
+    });
     roomMap.appendChild(button);
     stop.button = button;
+    stop.flavor = flavor;
     stop.outline = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    stop.outline.setAttribute('d', roomContours[index]);
+    stop.outline.setAttribute('d', contour);
+    if (flavor) stop.outline.setAttribute('class', 'flavor');
     $('.room-outlines', roomMap).appendChild(stop.outline);
-  });
+  }
+
+  roomStops.forEach(function (stop, index) { createRoomObject(stop, roomContours[index], false); });
+  roomDecor.forEach(function (stop) { createRoomObject(stop, stop.contour, true); });
 
   roomMap.addEventListener('click', function (e) {
     if (state.busy || e.target.closest('button')) return;
