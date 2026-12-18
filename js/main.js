@@ -32,7 +32,7 @@
     { type: 'inter', label: '·', aria: '记忆房间 La Chambre' });
   var ROOM = 15;
   var roomStops = [
-    { name: '窗户', pages: [1, 2, 10], hit: [.18, .18, .18, .19], foot: [.24, .50] },
+    { name: '窗户', pages: [1, 2], hit: [.18, .18, .18, .19], foot: [.24, .50] },
     { name: '蝴蝶标本', pages: [3], hit: [.455, .12, .08, .13], foot: [.455, .50] },
     { name: '旧电视', pages: [11, 4], hit: [.629, .285, .12, .16], foot: [.63, .50] },
     { name: '功能机', pages: [14], hit: [.734, .295, .052, .145], foot: [.735, .50] },
@@ -42,7 +42,7 @@
     { name: '黑猫', pages: [13], hit: [.138, .317, .083, .09], foot: [.20, .50] },
     { name: '门', pages: [9], hit: [.919, .783, .105, .27], foot: [.831, .815] },
     { name: '月相仪', pages: [10], hit: [.077, .55, .082, .12], foot: [.185, .60], optional: true },
-    { name: '床', pages: [6], hit: [.876, .40, .116, .29], foot: [.79, .62], optional: true }
+    { name: '床', pages: [6], hit: [.876, .40, .116, .29], foot: [.79, .62], optional: true, sleep: true }
   ];
   var sequence = [0, ROOM, 1, 2, 10, 3, 11, 4, 14, 5, 6, 7, 8, 12, 13, 9];
   var roomRoute = [];
@@ -828,6 +828,9 @@
     if (state.scene === ROOM) {
       stopRoomWalk();
       hideRoomDetail();
+      resetRoomSleep();
+      roomProgressWrap.hidden = true;
+      setRoomInfo(false);
     }
 
     state.busy = true;
@@ -1695,12 +1698,21 @@
   var roomMap = $('#roomMap');
   var roomCharacter = $('#roomCharacter');
   var roomSprite = $('#roomSprite');
+  var roomBedSleep = $('#roomBedSleep');
   var roomDetail = $('#roomDetail');
+  var roomProgressWrap = $('#roomProgressWrap');
+  var roomProgress = $('#roomProgress');
+  var roomInfoToggle = $('#roomInfoToggle');
+  var roomInfoPopover = $('#roomInfoPopover');
+  var roomInfoNext = $('#roomInfoNext');
   var roomExpressions = $('#roomExpressions');
   var roomExpressionsToggle = $('#roomExpressionsToggle');
   var roomActionList = $('#roomActions');
+  var roomEmoteIcon = $('#roomEmoteIcon');
   var roomActionButtons = $$('.room-action');
   var roomVisited = new Set();
+  var roomFlavorSeen = new Set();
+  var roomBedSeen = false, roomSleeping = false, roomSleepTimer = 0;
   var roomX = .49, roomY = .76, roomFacing = 'front', roomFlip = 1;
   var roomTarget = null, roomFrame = 0, roomLast = 0, roomStride = 0;
   var roomAction = null, roomActionTimer = 0, roomDetailTimer = 0, roomFlavorTimer = 0;
@@ -1742,6 +1754,20 @@
     sleeping: { frame: 10, duration: 3000 },
     waving: { frame: 11, duration: 1800 }
   };
+  var roomEmoteIcons = {};
+  roomActionButtons.forEach(function (button) {
+    var icon = button.querySelector('svg');
+    roomEmoteIcons[button.dataset.roomAction] = icon ? icon.innerHTML : '';
+  });
+
+  function showRoomEmote(name) {
+    var thinking = name === 'thinking';
+    roomCharacter.classList.toggle('thinking', thinking);
+    roomCharacter.classList.toggle('emoting', !!name && !thinking);
+    roomEmoteIcon.innerHTML = name && !thinking && roomEmoteIcons[name]
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + roomEmoteIcons[name] + '</svg>'
+      : '';
+  }
 
   function paintCharacter(frame) {
     roomCharacter.style.left = roomX * 100 + '%';
@@ -1764,14 +1790,17 @@
     var count = required.filter(function (stop) { return roomPendingPage(stop) === undefined; }).length;
     roomStops.forEach(function (stop) {
       var done = roomPendingPage(stop) === undefined;
-      stop.button.disabled = !done && stop !== next;
-      stop.outline.setAttribute('class', stop === next ? 'guided' : done ? 'visited' : '');
+      stop.button.disabled = stop.optional ? false : (!done && stop !== next);
+      if (stop.sleep) stop.outline.setAttribute('class', roomBedSeen ? 'flavor seen' : 'flavor');
+      else stop.outline.setAttribute('class', stop === next ? 'guided' : done ? 'visited' : '');
     });
     roomDecor.forEach(function (stop) {
       stop.button.disabled = false;
-      stop.outline.setAttribute('class', 'flavor');
+      stop.outline.setAttribute('class', roomFlavorSeen.has(stop) ? 'flavor seen' : 'flavor');
     });
-    $('#roomGuide').textContent = (next ? '接下来：' + next.name : '记忆已找齐') + ' · ' + count + ' / ' + required.length;
+    roomProgressWrap.hidden = false;
+    roomProgress.textContent = count + ' / ' + required.length;
+    roomInfoNext.textContent = '接下来：' + (next ? next.name : '记忆已找齐');
     var thoughts = [
       '「窗上还留着一点月光。原来夜没有走远。」',
       '「这里的一切都很安静，像有人刚刚离开。」',
@@ -1780,6 +1809,11 @@
     ];
     $('#roomThought').textContent = next ? thoughts[roomVisited.size % thoughts.length]
       : '「原来我一直想留住的，只是这一点光。」';
+  }
+
+  function setRoomInfo(open) {
+    roomInfoPopover.hidden = !open;
+    roomInfoToggle.setAttribute('aria-expanded', String(open));
   }
 
   function hideRoomDetail() {
@@ -1793,7 +1827,7 @@
     roomActionTimer = 0;
     roomAction = null;
     roomThinking = false;
-    roomCharacter.classList.remove('thinking');
+    showRoomEmote(null);
     roomActionButtons.forEach(function (button) { button.classList.remove('active'); });
   }
 
@@ -1802,6 +1836,21 @@
     roomExpressionsToggle.setAttribute('aria-expanded', String(open));
     roomExpressions.classList.toggle('open', open);
   }
+
+  roomInfoToggle.addEventListener('click', function (event) {
+    event.stopPropagation();
+    setRoomInfo(roomInfoPopover.hidden);
+  });
+  document.addEventListener('pointerdown', function (event) {
+    if (roomInfoPopover.hidden) return;
+    if (roomInfoToggle.contains(event.target) || roomInfoPopover.contains(event.target)) return;
+    setRoomInfo(false);
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || roomInfoPopover.hidden) return;
+    setRoomInfo(false);
+    roomInfoToggle.focus();
+  });
 
   function stopRoomWalk() {
     cancelAnimationFrame(roomFrame);
@@ -1813,13 +1862,43 @@
     paintCharacter(0);
   }
 
+  function resetRoomSleep() {
+    clearTimeout(roomSleepTimer);
+    roomSleepTimer = 0;
+    roomSleeping = false;
+    roomBedSleep.hidden = true;
+    roomCharacter.hidden = false;
+  }
+
+  function startRoomSleep(stop) {
+    clearTimeout(roomDetailTimer);
+    hideRoomDetail();
+    clearRoomAction();
+    setRoomMenu(false);
+    roomBedSeen = true;
+    roomSleeping = true;
+    roomBedSleep.hidden = false;
+    roomCharacter.hidden = true;
+    stop.outline.setAttribute('class', 'flavor seen active');
+    roomThought.textContent = '「晚安，愿梦把没说完的话轻轻折好。」';
+    AudioFX.tick();
+    roomSleepTimer = setTimeout(function () {
+      if (state.scene !== ROOM || !roomSleeping) return;
+      goTo(roomPendingPage(stop) ?? stop.pages[0], stop.pages);
+    }, 1400);
+  }
+
   function showRoomFlavor(stop) {
     clearTimeout(roomDetailTimer);
     clearTimeout(roomFlavorTimer);
     roomDetail.textContent = stop.detail;
     roomDetail.hidden = false;
     roomThought.textContent = stop.thought;
-    roomDecor.forEach(function (item) { item.outline.classList.remove('active'); });
+    roomFlavorSeen.add(stop);
+    roomDecor.forEach(function (item) {
+      item.outline.classList.remove('active');
+      item.outline.classList.toggle('seen', roomFlavorSeen.has(item));
+    });
     stop.outline.classList.add('active');
     roomFlavorTimer = setTimeout(function () { stop.outline.classList.remove('active'); }, 2800);
     roomDetailTimer = setTimeout(function () { roomDetail.hidden = true; }, 6500);
@@ -1829,7 +1908,7 @@
   function speakRoomThought() {
     if (state.scene !== ROOM || !roomThinking) return;
     roomThinking = false;
-    roomCharacter.classList.remove('thinking');
+    showRoomEmote('talking');
     roomThought.textContent = roomThoughts[roomThoughtIndex % roomThoughts.length];
     roomThoughtIndex++;
     roomAction = roomActions.talking;
@@ -1846,10 +1925,10 @@
   }
 
   function startRoomThinking() {
-    if (roomThinking || state.busy || state.scene !== ROOM) return;
+    if (roomThinking || state.busy || roomSleeping || state.scene !== ROOM) return;
     stopRoomWalk();
     roomThinking = true;
-    roomCharacter.classList.add('thinking');
+    showRoomEmote('thinking');
     roomActionButtons.forEach(function (button) {
       button.classList.toggle('active', button.dataset.roomAction === 'thinking');
     });
@@ -1860,12 +1939,13 @@
   }
 
   function triggerRoomAction(name) {
-    if (state.scene !== ROOM || state.busy) return;
+    if (state.scene !== ROOM || state.busy || roomSleeping) return;
     if (name === 'thinking') { startRoomThinking(); return; }
     var spec = roomActions[name];
     if (!spec) return;
     stopRoomWalk();
     roomAction = spec;
+    showRoomEmote(name);
     roomActionButtons.forEach(function (button) {
       button.classList.toggle('active', button.dataset.roomAction === name);
     });
@@ -1900,7 +1980,8 @@
 
   function openRoomStop(stop) {
     if (stop.flavor) { showRoomFlavor(stop); return; }
-    if (stop.button.disabled) return;
+    if (stop.button.disabled || roomSleeping) return;
+    if (stop.sleep) { startRoomSleep(stop); return; }
     AudioFX.tick();
     hideRoomDetail();
     goTo(roomPendingPage(stop) ?? stop.pages[0], stop.pages);
@@ -1944,6 +2025,7 @@
   }
 
   function moveRoomTo(x, y, stop) {
+    if (roomSleeping) return;
     stopRoomWalk();
     roomTarget = { x: x, y: y, stop: stop };
     if (stop) stop.button.classList.add('approaching');
@@ -1958,7 +2040,7 @@
     button.disabled = !flavor;
     ['left', 'top', 'width', 'height'].forEach(function (property, index) { button.style[property] = stop.hit[index] * 100 + '%'; });
     button.addEventListener('click', function () {
-      if (!state.busy && !button.disabled) moveRoomTo(stop.foot[0], stop.foot[1], stop);
+      if (!state.busy && !roomSleeping && !button.disabled) moveRoomTo(stop.foot[0], stop.foot[1], stop);
     });
     roomMap.appendChild(button);
     stop.button = button;
@@ -1973,7 +2055,7 @@
   roomDecor.forEach(function (stop) { createRoomObject(stop, stop.contour, true); });
 
   roomMap.addEventListener('click', function (e) {
-    if (state.busy || e.target.closest('button')) return;
+    if (state.busy || roomSleeping || e.target.closest('button')) return;
     var bounds = roomMap.getBoundingClientRect();
     var y = Math.max(.49, Math.min(.93, (e.clientY - bounds.top) / bounds.height));
     var x = Math.max(.16, Math.min(y < .61 ? .79 : .84, (e.clientX - bounds.left) / bounds.width));

@@ -43,6 +43,14 @@
   <div class="scanlines" aria-hidden="true"></div>
 
   <header class="topbar">
+    <div class="topbar-room" id="roomProgressWrap" hidden>
+      <span class="room-progress" id="roomProgress" aria-live="polite"></span>
+      <button type="button" class="room-info-toggle" id="roomInfoToggle" aria-label="操作提示" aria-expanded="false" aria-controls="roomInfoPopover" title="操作提示">i</button>
+      <div class="room-info-popover" id="roomInfoPopover" role="status" aria-live="polite" hidden>
+        <p>点地面移动 · 点击亮边物件互动</p>
+        <p id="roomInfoNext"></p>
+      </div>
+    </div>
     <details class="utility-menu">
       <summary aria-label="设置">
         <svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -491,35 +499,30 @@
     </section>
 
     <section class="scene room-scene" data-scene="15" aria-label="记忆房间">
-      <div class="room-instructions">
-        <p>点地面移动 · 点击亮边物件互动</p>
-        <p id="roomGuide" aria-live="polite"></p>
-      </div>
       <div class="room-console">
+        <div class="room-instructions">
+          <p class="room-detail" id="roomDetail" aria-live="polite" hidden></p>
+        </div>
         <div class="room-display">
           <div class="room-screen">
             <div class="room-map" id="roomMap">
               <img class="room-art" src="assets/room.png" alt="像素房间，摆放着塔罗桌、电视、功能机和标本" draggable="false">
+              <img class="room-bed-sleep" id="roomBedSleep" src="assets/character_sleeping_bed.png" alt="" draggable="false" hidden>
               <svg class="room-outlines" viewBox="0 0 1536 1024" aria-hidden="true"></svg>
               <div class="room-character" id="roomCharacter" aria-hidden="true">
                 <img id="roomSprite" alt="" draggable="false">
-                <span class="room-think-bubble"><i></i><i></i><i></i></span>
+                <span class="room-think-bubble"><i></i><i></i><i></i><span class="room-emote-icon" id="roomEmoteIcon" aria-hidden="true"></span></span>
               </div>
             </div>
           </div>
           <div class="room-dialog">
-            <p class="room-detail" id="roomDetail" aria-live="polite" hidden></p>
             <div class="room-guide">
               <img src="assets/profile.jpg" alt="" draggable="false">
-              <div><span class="room-guide-label" lang="fr">En pensée</span><p id="roomThought" aria-live="polite"></p></div>
+              <div><span class="room-guide-label">言</span><p id="roomThought" aria-live="polite"></p></div>
             </div>
-          </div>
-        </div>
-        <div class="room-console-foot">
-          <div class="room-controls">
             <div class="room-expressions" id="roomExpressions">
               <button type="button" class="room-expressions-toggle" id="roomExpressionsToggle" aria-expanded="false" aria-controls="roomActions" aria-label="表情与动作" title="表情与动作">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 14.5c1 1.2 2.1 1.8 3.5 1.8s2.5-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.4" height="6.4" rx="1.4"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="1.4"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="1.4"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.4"/></svg>
               </button>
               <ul class="room-actions" id="roomActions" aria-label="角色动作" hidden>
                 <li><button type="button" class="room-action room-action-think" data-room-action="thinking" aria-label="思考" title="思考"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M8.5 15.5A6 6 0 1 1 15.5 15.5c-.8.6-1.2 1.4-1.2 2.3h-4.6c0-.9-.4-1.7-1.2-2.3Z"/></svg></button></li>
