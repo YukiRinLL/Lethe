@@ -1698,6 +1698,7 @@
   var swipe = null;
 
   var roomMap = $('#roomMap');
+  var roomScreen = roomMap.closest('.room-screen');
   var roomCharacter = $('#roomCharacter');
   var roomSprite = $('#roomSprite');
   var roomBedSleep = $('#roomBedSleep');
@@ -1871,6 +1872,7 @@
     clearTimeout(roomBedTimer);
     roomBedTimer = 0;
     roomSleeping = false;
+    roomScreen.classList.remove('sleeping');
     roomBedSleep.hidden = true;
     roomCharacter.hidden = false;
   }
@@ -1893,6 +1895,7 @@
     setRoomMenu(false);
     roomBedSeen = true;
     roomSleeping = true;
+    roomScreen.classList.add('sleeping');
     roomBedSleep.hidden = false;
     roomCharacter.hidden = true;
     stop.outline.setAttribute('class', 'flavor seen active');
@@ -2027,6 +2030,7 @@
     event.stopPropagation();
     if (state.busy || state.scene !== ROOM) return;
     if (roomSleeping) wakeRoom();
+    roomFoldedNote.classList.add('seen');
     hideRoomDetail();
     AudioFX.tick();
     goTo(6, [6]);
