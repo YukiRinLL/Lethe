@@ -254,6 +254,46 @@
       <p class="quote inter-quote show" id="i2Quote" aria-live="polite">「旧屏幕亮起的时候，往事便有了重影。」</p>
     </section>
 
+    <section class="scene inter message-scene" data-scene="14" aria-label="迟到的讯息 Le Message">
+      <div class="bg message-reveal" id="phoneReceipt" hidden>
+        <img decoding="async" src="assets/bg/1797558208185.webp" alt="蓝色屏幕上反复出现的 I LOVE YOU 字样">
+      </div>
+      <div class="scene-head">
+        <span class="chap" lang="fr">Transmission</span>
+        <h2 data-text="Le Message" lang="fr">Le Message</h2>
+        <span class="title-gloss">迟到的讯息</span>
+        <p class="sub" lang="fr">Les mots ont traversé la nuit</p>
+      </div>
+      <div class="message-phone" role="group" aria-label="功能机短信">
+        <img class="phone-shell" src="assets/cutouts/phone-shell.svg" alt="" aria-hidden="true">
+        <div class="phone-face">
+          <div class="phone-brand" aria-hidden="true">LETHE</div>
+          <div class="phone-lcd">
+            <div class="phone-status" aria-hidden="true"><span>▂▄▆█</span><span>SMS</span><span>▰</span></div>
+            <div class="phone-draft" id="phoneDraft" aria-live="polite">新短信</div>
+            <div class="phone-candidate" id="phoneCandidate"><span id="phoneMode">T9</span><b id="phoneWord">I</b></div>
+          </div>
+        </div>
+        <div class="phone-controls">
+          <button type="button" class="phone-key phone-ok" data-phone-key="ok" aria-label="确认讯息" disabled>OK</button>
+          <div class="phone-grid" aria-label="九键键盘">
+            <button type="button" class="phone-key" data-phone-key="1" disabled>1<small>·</small></button>
+            <button type="button" class="phone-key" data-phone-key="2" disabled>2<small>ABC</small></button>
+            <button type="button" class="phone-key" data-phone-key="3" disabled>3<small>DEF</small></button>
+            <button type="button" class="phone-key" data-phone-key="4">4<small>GHI</small></button>
+            <button type="button" class="phone-key" data-phone-key="5" disabled>5<small>JKL</small></button>
+            <button type="button" class="phone-key" data-phone-key="6" disabled>6<small>MNO</small></button>
+            <button type="button" class="phone-key" data-phone-key="7" disabled>7<small>PQRS</small></button>
+            <button type="button" class="phone-key" data-phone-key="8" disabled>8<small>TUV</small></button>
+            <button type="button" class="phone-key" data-phone-key="9" disabled>9<small>WXYZ</small></button>
+            <span class="phone-key phone-dummy" aria-hidden="true">*<small>+</small></span>
+            <span class="phone-key phone-dummy" aria-hidden="true">0<small>_</small></span>
+            <span class="phone-key phone-dummy" aria-hidden="true">#<small>↑</small></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ 5 · LES SONGES ============ -->
     <section class="scene" data-scene="5" aria-label="第三章 Les Songes">
       <div class="bg"><img decoding="async" src="assets/bg/2444d265d59b71b8f98740aaa193b34c.jpg" alt="深蓝星云"></div>
@@ -354,6 +394,70 @@
       </button>
       <p class="quote inter-quote show" id="i4Quote" aria-live="polite">「车窗外的蓝，像一封没有地址的信。」</p>
       <button class="art-touch car-glint" type="button" data-art="window" aria-label="触碰车窗外远处的一道光" aria-pressed="false"></button>
+    </section>
+
+    <section class="scene inter shore-scene" data-scene="12" aria-label="岸灯 La Lampe du Rivage">
+      <div class="bg"><img decoding="async" src="assets/bg/1797558264061.webp" alt="蓝色海岸边的一盏灯，远处是地平线上细小的灯火"></div>
+      <div class="scene-head">
+        <span class="chap" lang="fr">Interlude V</span>
+        <h2 data-text="La Lampe du Rivage" lang="fr">La Lampe du Rivage</h2>
+        <span class="title-gloss">岸灯</span>
+        <p class="sub" lang="fr">Une veilleuse au bord de la mer</p>
+      </div>
+      <div class="night-photo-map">
+        <svg class="night-detail shore-ripples" viewBox="0 0 857 1142" aria-hidden="true">
+          <defs>
+            <clipPath id="shore-water"><path d="M18 548Q256 535 514 559L514 678Q227 708 18 773Z"/></clipPath>
+            <linearGradient id="shore-crest" x2="1" y2="0">
+              <stop stop-color="#639cf1" stop-opacity="0"/><stop offset=".26" stop-color="#72b9fa" stop-opacity=".33"/>
+              <stop offset=".58" stop-color="#caeeff" stop-opacity=".88"/><stop offset="1" stop-color="#76adff" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="shore-falloff" x2="0" y2="1">
+              <stop stop-color="#fff" stop-opacity="0"/><stop offset=".26" stop-color="#fff"/>
+              <stop offset=".76" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <mask id="shore-fade" maskUnits="userSpaceOnUse" x="0" y="540" width="520" height="240" mask-type="alpha">
+              <rect y="540" width="520" height="240" fill="url(#shore-falloff)"/>
+            </mask>
+          </defs>
+          <g clip-path="url(#shore-water)" mask="url(#shore-fade)">
+            <g class="shore-swell">
+              <path class="shore-veil" d="M25 629C110 615 147 625 215 611S342 596 427 600C335 606 287 611 217 623S110 626 25 629Z M17 713C118 685 171 696 259 669S409 648 514 647C412 656 357 660 263 680S129 701 17 713Z"/>
+              <path d="M25 629C110 615 147 625 215 611S342 596 427 600M18 644C100 631 146 633 206 624S339 608 466 611M17 713C118 685 171 696 259 669S409 648 514 647"/>
+            </g>
+            <g class="shore-swell shore-swell-near">
+              <path class="shore-veil" d="M23 755C118 724 181 725 249 707S398 677 510 674C408 686 347 697 255 718S110 737 23 755Z"/>
+              <path d="M23 755C118 724 181 725 249 707S398 677 510 674M47 763C137 735 202 736 266 718S400 688 498 688M80 689C152 670 210 676 277 658S412 638 493 636"/>
+            </g>
+            <path class="shore-reflection" d="M371 578q44-2 79 0m-44 9 69-1m-99 11q52-3 115-1m-68 10 31-1m-72 9q48-4 93-3m-124 13 36-2m14-1 94-5m-124 17q61-5 116-6m-144 18 42-3m14-1 45-3m-83 21 63-5"/>
+          </g>
+        </svg>
+        <button class="night-touch shore-light" type="button" data-art="shore" aria-label="点亮岸边的灯" aria-pressed="false"></button>
+        <button class="night-touch shore-tide" type="button" data-art="tide" aria-label="拨动海面的潮纹" aria-pressed="false"></button>
+      </div>
+      <p class="quote inter-quote show" id="shoreQuote" aria-live="polite">「车已经远去，海边还有一盏灯。」</p>
+    </section>
+
+    <section class="scene inter roof-scene" data-scene="13" aria-label="屋顶守夜人 Le Veilleur des Toits">
+      <div class="bg"><img decoding="async" src="assets/bg/1797558241485.webp" alt="黑猫坐在屋顶，仰望深蓝天空中的月牙"></div>
+      <div class="scene-head">
+        <span class="chap" lang="fr">Interlude VI</span>
+        <h2 data-text="Le Veilleur des Toits" lang="fr">Le Veilleur des Toits</h2>
+        <span class="title-gloss">屋顶守夜人</span>
+        <p class="sub" lang="fr">Sous la lune, un dernier témoin</p>
+      </div>
+      <div class="night-photo-map">
+        <svg class="night-detail roof-sky" viewBox="0 0 1095 1095" aria-hidden="true">
+          <g class="roof-stars">
+            <path d="M480 193v20m-10-10h20m105 82v14m-7-7h14m109-113v24m-12-12h24m67 136v10m-5-5h10"/>
+            <circle cx="539" cy="150" r="2"/><circle cx="639" cy="226" r="2"/><circle cx="752" cy="258" r="2"/>
+          </g>
+          <path class="roof-cat-edge" d="M421 751q-2-38-18-71l-26-57-3-24-16-12-1-58 1-24 47 23 29-26 5 37q18 22 21 46 88 41 96 104l-3 37"/>
+        </svg>
+        <button class="night-touch roof-moon" type="button" data-art="roof" aria-label="点亮屋顶上方的月牙" aria-pressed="false"></button>
+        <button class="night-touch roof-cat" type="button" data-art="roofcat" aria-label="触碰屋顶上的黑猫剪影" aria-pressed="false"></button>
+      </div>
+      <p class="quote inter-quote show" id="roofQuote" aria-live="polite">「屋顶上有一只猫，它比这座城更晚入睡。」</p>
     </section>
 
     <!-- ============ 9 · LA LONGUE NUIT ============ -->

@@ -24,8 +24,11 @@
     { type: 'chapter', n: 5, label: 'V', aria: '第五章 La Longue Nuit' }
   ];
   PAGES.push({ type: 'inter', label: '◐', aria: '月相 Les Phases' },
-    { type: 'inter', label: '·', aria: '城市夜景 Ville Nocturne' });
-  var sequence = [0, 1, 2, 10, 3, 11, 4, 5, 6, 7, 8, 9];
+    { type: 'inter', label: '·', aria: '城市夜景 Ville Nocturne' },
+    { type: 'inter', label: '·', aria: '岸灯 La Lampe du Rivage' },
+    { type: 'inter', label: '·', aria: '屋顶守夜人 Le Veilleur des Toits' },
+    { type: 'inter', label: '·', aria: '迟到的讯息 Le Message' });
+  var sequence = [0, 1, 2, 10, 3, 11, 4, 14, 5, 6, 7, 8, 12, 13, 9];
   var CHAPTER_PAGE = { 1: 1, 2: 3, 3: 5, 4: 7, 5: 9 };
   var gates = {
     1: '先把至少一颗星拖入河中',
@@ -68,7 +71,10 @@
     8: '轻触相片，或触碰车窗外远处的一道光',
     9: '把最后一颗星，放回地平线',
     10: '轻触左侧点亮满月，轻触右侧放大月面',
-    11: '轻触画面任意处，看灯火拉出星轨'
+    11: '轻触画面任意处，看灯火拉出星轨',
+    12: '轻触岸灯，或拨动海面的潮纹',
+    13: '轻触黑猫的剪影，或点亮月牙',
+    14: '按亮起的键，用联想输入写下讯息'
   };
 
   /* =========================================================
@@ -1093,12 +1099,6 @@
      ========================================================= */
   var i2Scene = scenes[4];
   var i2Quote = $('#i2Quote');
-  var I2_QUOTES = [
-    '「屏幕黑下去之前，残像又停留了一瞬。」',
-    '「信号迟了很久，传来的已经是昨天的光。」',
-    '「旧屏幕亮起的时候，往事便有了重影。」'
-  ];
-  var i2Idx = 0;
   var i2GlitchTimer = 0;
 
   function tuneScreen() {
@@ -1109,9 +1109,39 @@
     clearTimeout(i2GlitchTimer);
     i2GlitchTimer = setTimeout(function () { i2Scene.classList.remove('transmitting'); }, 760);
     AudioFX.staticNoise();
-    showQuote(i2Quote, I2_QUOTES[i2Idx % I2_QUOTES.length], 4600);
-    i2Idx++;
+    showQuote(i2Quote, '「杂音退去，有一句话终于穿过了夜色。」', 4600);
   }
+
+  var phone = $('.message-phone');
+  var phoneKeys = $$('[data-phone-key]', phone);
+  var phoneSteps = ['4', '5', '9', 'ok'];
+  var phoneWords = ['I', 'LOVE', 'YOU'];
+  var phoneStep = 0;
+  phone.addEventListener('click', function (event) {
+    var key = event.target.closest('[data-phone-key]');
+    if (state.scene !== 14 || !key || key.disabled || key.dataset.phoneKey !== phoneSteps[phoneStep]) return;
+    var moveFocus = document.activeElement === key;
+    phoneStep++;
+    var nextKey;
+    phoneKeys.forEach(function (button) {
+      button.disabled = button.dataset.phoneKey !== phoneSteps[phoneStep];
+      if (!button.disabled) nextKey = button;
+    });
+    var complete = phoneStep === phoneSteps.length;
+    $('#phoneDraft').textContent = phoneWords.slice(0, phoneStep).join(' ');
+    $('#phoneMode').textContent = complete ? 'SMS' : phoneStep === phoneWords.length ? '确认' : 'T9';
+    $('#phoneWord').textContent = complete ? '已发送' : phoneWords[phoneStep] || 'OK';
+    if (complete) {
+      phone.hidden = true;
+      $('#phoneReceipt').hidden = false;
+      HINTS[14] = '讯息已发送';
+      updateChrome();
+      AudioFX.chime();
+    } else {
+      AudioFX.tick();
+    }
+    if (moveFocus) (nextKey || arrowNext).focus();
+  });
 
   var artNotes = {
     reflection: ['#s1Quote', '风停以后，树影还在水里摇晃。'],
@@ -1119,7 +1149,11 @@
     leaving: ['#i1Quote', '她指过的地方，夜色还没有合拢。'],
     glass: ['#s2Quote', '擦去一小片雾，翅脉比街灯清楚。'],
     current: ['#s4Quote', '洋流从指间经过，蓝光跟着偏了一寸。'],
-    window: ['#i4Quote', '远处只有一道光，在蓝色的夜里停了一瞬。']
+    window: ['#i4Quote', '远处只有一道光，在蓝色的夜里停了一瞬。'],
+    shore: ['#shoreQuote', '灯没有等谁。潮水每次回来，都经过它。'],
+    tide: ['#shoreQuote', '潮水漫过灯的倒影，又把它还给了岸边。'],
+    roof: ['#roofQuote', '它望着月牙，直到海上浮起另一点光。'],
+    roofcat: ['#roofQuote', '它听见瓦片下的风，却没有回头。']
   };
   $$('[data-art]').forEach(function (button) {
     if (button.tagName.toLowerCase() === 'path') {
@@ -1141,9 +1175,9 @@
       var note = artNotes[action];
       var lit = button.classList.toggle('touched');
       button.closest('.scene').classList.toggle('echo-' + action, lit);
-      if (action === 'window' || action === 'current') button.setAttribute('aria-pressed', String(lit));
+      if (button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', String(lit));
       showQuote($(note[0]), '「' + note[1] + '」');
-      if (action === 'window' || action === 'current') { AudioFX.pluck(); return; }
+      if (button.hasAttribute('aria-pressed')) { AudioFX.pluck(); return; }
       FX.burst(x, y, 9);
       if (action === 'reflection') riverRipple(x, y, true);
       if (action === 'glass') FX.ripple(x, y, { max: 135 });
@@ -1441,7 +1475,7 @@
     s5Cat.style.width = Math.max(40, x1 - x0) + 'px';
     s5Cat.style.height = Math.max(52, y1 - y0) + 'px';
 
-    var hp = g.pt(0.505, 0.505);
+    var hp = g.pt(0.513, 0.505);
     var hw = Math.min(g.dw * 0.175, vw * 0.3);
     s5Halo.style.left = (hp.x - hw / 2) + 'px';
     s5Halo.style.top = (hp.y - hw * 0.2) + 'px';
