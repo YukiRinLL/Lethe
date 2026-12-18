@@ -10,6 +10,20 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var touchDevice = window.matchMedia('(pointer: coarse)').matches;
+  var STAGE_W = 540, STAGE_H = 630;
+  var experience = $('#experience');
+  var stageScale = 1;
+  function fitStage() {
+    stageScale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+    experience.style.setProperty('--stage-scale', String(stageScale));
+  }
+  fitStage();
+  window.addEventListener('resize', fitStage);
+  function toStagePoint(clientX, clientY) {
+    var r = experience.getBoundingClientRect();
+    var s = r.width / STAGE_W || 1;
+    return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
+  }
 
   /* ---------------- pages metadata (order must match HTML data-scene) ---------------- */
   var PAGES = [
@@ -376,10 +390,10 @@
     }
 
     function resize() {
-      W = window.innerWidth;
-      H = window.innerHeight;
-      var mobile = touchDevice || W < 720;
-      DPR = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 2);
+      W = STAGE_W;
+      H = STAGE_H;
+      var mobile = W < 720;
+      DPR = Math.min((window.devicePixelRatio || 1) * stageScale, 2.5);
       frameInterval = (mobile || reduced) ? 32 : 16;
       var cw = Math.round(W * DPR), ch = Math.round(H * DPR);
       canvas.width = cw; canvas.height = ch;
@@ -651,10 +665,10 @@
 
     return {
       resize: resize,
-      ripple: addRipple,
-      bubblesAt: bubblesAt,
-      burst: burst,
-      sparkAt: sparkAt,
+      ripple: function (x, y, o) { var p = toStagePoint(x, y); addRipple(p.x, p.y, o); },
+      bubblesAt: function (x, y, n) { var p = toStagePoint(x, y); bubblesAt(p.x, p.y, n); },
+      burst: function (x, y, n) { var p = toStagePoint(x, y); burst(p.x, p.y, n); },
+      sparkAt: function (x, y) { var p = toStagePoint(x, y); sparkAt(p.x, p.y); },
       shoot: shoot,
       setScene: function (n) { sceneNow = n; }
     };
@@ -685,7 +699,7 @@
 
   /* Map image fractions to the uncropped photograph, independent of scene transitions. */
   function photoGeom(natW, natH, posX, posY) {
-    var r = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    var r = { left: 0, top: 0, width: STAGE_W, height: STAGE_H };
     var s = Math.min(r.width / natW, r.height / natH);
     var dw = natW * s, dh = natH * s;
     var ox = r.left - (dw - r.width) * posX;
@@ -848,7 +862,7 @@
       to.classList.add('active');
       to.style.zIndex = '3';
       var animTo = to.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: touchDevice || window.innerWidth < 720 ? 280 : 360,
+        duration: touchDevice || STAGE_W < 720 ? 280 : 360,
         easing: 'ease-out', fill: 'both'
       });
       animTo.finished.catch(function () {}).then(function () {
@@ -962,14 +976,16 @@
       if (!drag || e.pointerId !== drag.id) return;
       e.preventDefault();
       var sr = scene.getBoundingClientRect();
+      var s = sr.width / STAGE_W || 1;
+      var sw = sr.width / s, sh = sr.height / s;
       var w = el.offsetWidth / 2;
       var h = el.offsetHeight / 2;
-      var x = e.clientX - drag.ox;
-      var y = e.clientY - drag.oy;
-      x = Math.max(sr.left + w * 0.4, Math.min(sr.right - w * 0.4, x));
-      y = Math.max(sr.top + h * 0.4, Math.min(sr.bottom - h * 0.4, y));
-      el.style.left = (x - sr.left) + 'px';
-      el.style.top = (y - sr.top) + 'px';
+      var x = (e.clientX - drag.ox - sr.left) / s;
+      var y = (e.clientY - drag.oy - sr.top) / s;
+      x = Math.max(w * 0.4, Math.min(sw - w * 0.4, x));
+      y = Math.max(h * 0.4, Math.min(sh - h * 0.4, y));
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
       if (Math.random() < 0.3) FX.sparkAt(e.clientX, e.clientY);
     });
 
@@ -1046,7 +1062,7 @@
   });
 
   function riverRipple(x, y, strong) {
-    var span = Math.min(window.innerWidth, window.innerHeight);
+    var span = Math.min(STAGE_W, STAGE_H);
     var radius = Math.min(span * (strong ? 0.46 : 0.38), strong ? 370 : 310);
     FX.ripple(x, y, { max: radius, dur: 2.6 });
     FX.ripple(x, y, { max: radius * 0.68, dur: 2.1, delay: 0.18, w: 1.2 });
@@ -1079,7 +1095,7 @@
   var s2Quote = $('#s2Quote');
   var flutterUntil = 0;
   var flutterCleanup = 0;
-  var flutterLimit = touchDevice || window.innerWidth < 720 ? 12 : 24;
+  var flutterLimit = touchDevice || STAGE_W < 720 ? 12 : 24;
   var S2_QUOTES = [
     '「雨敲着窗，蝶翼的蓝像从彩绘玻璃上落下来的一片。」',
     '「蝴蝶飞走了，窗上还留着一对幽蓝的翅膀。」',
@@ -1109,6 +1125,8 @@
   function spawnFlutter(cx, cy, n) {
     var scene = scenes[3];
     n = Math.min(n, flutterLimit - scene.querySelectorAll('.fly').length);
+    var p = toStagePoint(cx, cy);
+    cx = p.x; cy = p.y;
     var swarm = document.createDocumentFragment();
     for (var i = 0; i < n; i++) {
       var img = document.createElement('img');
@@ -1116,7 +1134,7 @@
       img.className = 'fly';
       img.alt = '';
       var ang = Math.random() * Math.PI * 2;
-      var dist = 120 + Math.random() * (window.innerWidth * 0.42);
+      var dist = 120 + Math.random() * (STAGE_W * 0.42);
       img.style.setProperty('--fx', cx + 'px');
       img.style.setProperty('--fy', cy + 'px');
       img.style.setProperty('--tx', (Math.cos(ang) * dist) + 'px');
@@ -1359,7 +1377,7 @@
   });
 
   function layoutCards() {
-    var w = deckWrap.clientWidth || window.innerWidth;
+    var w = deckWrap.clientWidth || STAGE_W;
     var step = Math.min(w * 0.25, 250);
     if (w < 720) step = Math.min(w * 0.31, 190);
     cardEls.forEach(function (card, i) {
@@ -1404,7 +1422,8 @@
     if (!deckDrag || e.pointerId !== deckDrag.id) return;
     var dx = e.clientX - deckDrag.x;
     var dy = e.clientY - deckDrag.y;
-    if (!deckMoved && Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)) {
+    var s = experience.getBoundingClientRect().width / STAGE_W || 1;
+    if (!deckMoved && Math.abs(dx) > 34 * s && Math.abs(dx) > Math.abs(dy)) {
       deckMoved = true;
       deckWrap.classList.add('dragging');
       try { deckWrap.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1583,7 +1602,7 @@
 
   function layoutScene5() {
     var g = photoGeom(1170, 1170, 0.5, 0.5);
-    var vw = window.innerWidth, vh = window.innerHeight;
+    var vw = STAGE_W, vh = STAGE_H;
     var a = g.pt(0.385, 0.55), b = g.pt(0.635, 0.86);
     var x0 = Math.max(a.x, 4), x1 = Math.min(b.x, vw - 4);
     var y0 = Math.max(a.y, 4), y1 = Math.min(b.y, vh - 4);
@@ -1648,10 +1667,11 @@
     onDrop: function (rel, cx, cy) {
       if (state.skyFilled) return;
       var sr = s5Slot.getBoundingClientRect();
+      var s = sr.width / (s5Slot.offsetWidth || 1) || stageScale;
       var sx = sr.left + sr.width / 2;
       var sy = sr.top + sr.height / 2;
-      var dist = Math.hypot(cx - sx, cy - sy);
-      var radius = Math.max(78, sr.width * 1.1);
+      var dist = Math.hypot(cx - sx, cy - sy) / s;
+      var radius = Math.max(78, (sr.width / s) * 1.1);
       if (dist <= radius) {
         state.skyFilled = true;
         s5Slot.classList.add('filled');
@@ -1683,7 +1703,7 @@
   });
 
   addTap(scenes[9], function (x, y) {
-    FX.ripple(x, y, { max: Math.min(window.innerWidth * 0.2, 180), dur: 1.8 });
+    FX.ripple(x, y, { max: Math.min(STAGE_W * 0.2, 180), dur: 1.8 });
     AudioFX.splash();
   });
 
@@ -2146,7 +2166,7 @@
     var dy = e.clientY - swipe.y;
     var dt = performance.now() - swipe.t;
     swipe = null;
-    if (dt < 700 && Math.abs(dx) > 64 && Math.abs(dy) < 56) {
+    if (dt < 700 && Math.abs(dx) > 64 * stageScale && Math.abs(dy) < 56 * stageScale) {
       stepScene(dx < 0 ? 1 : -1);
     }
   });
@@ -2162,8 +2182,9 @@
       pmRaf = 0;
       var el = scenes[state.scene];
       if (!el) return;
-      var nx = (pmX / window.innerWidth - 0.5) * 2;
-      var ny = (pmY / window.innerHeight - 0.5) * 2;
+      var er = experience.getBoundingClientRect();
+      var nx = Math.max(-1, Math.min(1, ((pmX - er.left) / er.width - 0.5) * 2));
+      var ny = Math.max(-1, Math.min(1, ((pmY - er.top) / er.height - 0.5) * 2));
       el.style.setProperty('--mx', nx.toFixed(3));
       el.style.setProperty('--my', ny.toFixed(3));
       var now = performance.now();
