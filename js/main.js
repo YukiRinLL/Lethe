@@ -25,6 +25,13 @@
     return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
   }
 
+  var SAVE_KEY = 'lethe.save.v1';
+  var savedData = null;
+  try {
+    savedData = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (!savedData || savedData.version !== 1) savedData = null;
+  } catch (e) { savedData = null; }
+
   /* ---------------- pages metadata (order must match HTML data-scene) ---------------- */
   var PAGES = [
     { type: 'hero', label: '✦', aria: '回到开场' },
@@ -275,8 +282,10 @@
   var bgmLevel = 0;
   var bgmRequest = 0;
   var bgmRetry = false;
-  var soundPreference = true;
-  try { soundPreference = sessionStorage.getItem('lethe.sound') !== 'off'; } catch (e) {}
+  var soundPreference = savedData && typeof savedData.sound === 'boolean' ? savedData.sound : true;
+  if (!savedData) {
+    try { soundPreference = sessionStorage.getItem('lethe.sound') !== 'off'; } catch (e) {}
+  }
   bgmEl.volume = 0;
   function paintBgmVolume() {
     var end = bgmEl.duration - bgmEl.currentTime;
@@ -749,6 +758,7 @@
     if (state.scene !== idx || clearedGates.has(idx)) return;
     clearedGates.add(idx);
     updateChrome();
+    saveState();
   }
 
   function signalPageReady() {
@@ -764,6 +774,7 @@
     if (state.scene === pageIdx) signalPageReady();
     var b = pagerBtns[pageIdx];
     if (b) b.classList.add('done');
+    saveState();
     toast('已收集一段记忆 ✦');
     AudioFX.chime();
   }
@@ -800,7 +811,11 @@
       hideRoomDetail();
       updateRoomGuide();
       paintCharacter(roomAction ? roomAction.frame : 0);
-    } else if (n !== 0) roomVisited.add(n);
+    } else if (n !== 0) {
+      var firstVisit = !roomVisited.has(n);
+      roomVisited.add(n);
+      if (firstVisit) saveState();
+    }
     if (n === 1 || n === 9) {
       $$('.draggable', scenes[n]).forEach(function (star, index) {
         if (!star.classList.contains('sinking') && star.style.opacity !== '0') fadeInStar(star, index * 170);
@@ -896,6 +911,48 @@
      HERO (page 0)
      ========================================================= */
   var heroEnter = $('#heroEnter');
+  var heroRestart = $('#heroRestart');
+  var heroHint = $('.hero-hint');
+  var restartArmed = 0;
+
+  function hasSavedProgress(s) {
+    if (!s) return false;
+    var lists = ['done', 'clearedGates', 'visited', 'flavor', 'bridge', 'tarotSeen'];
+    return lists.some(function (key) { return Array.isArray(s[key]) && s[key].length > 0; }) ||
+      !!s.bedSeen || !!s.noteDropped || !!s.noteSeen || !!s.cardFlipped;
+  }
+
+  function disarmRestart() {
+    clearTimeout(restartArmed);
+    restartArmed = 0;
+    heroRestart.textContent = '重新开始';
+  }
+
+  function updateHeroSaveUI() {
+    var has = hasSavedProgress(savedData);
+    heroEnter.innerHTML = has ? '继续旅程 <i>✦</i>' : '进入梦境 <i>✦</i>';
+    heroRestart.hidden = !has;
+    heroHint.textContent = has ? '轻触，继续上次的梦' : '轻触，开始漫游';
+    if (!has) disarmRestart();
+  }
+
+  heroRestart.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (!restartArmed) {
+      restartArmed = setTimeout(disarmRestart, 3000);
+      heroRestart.textContent = '再点一次确认重新开始';
+      return;
+    }
+    disarmRestart();
+    var prefs = {
+      version: 1,
+      sound: soundPreference,
+      crt: document.body.classList.contains('crt')
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(prefs)); } catch (err) {}
+    location.reload();
+  });
+
   function enterFromHero() {
     if (document.body.classList.contains('is-loading') || state.busy || state.scene !== 0) return;
     if (soundPreference) {
@@ -926,6 +983,7 @@
     try { AudioFX.set(next); } catch (e) { /* Background music can play without synthesized effects. */ }
     soundPreference = next;
     try { sessionStorage.setItem('lethe.sound', next ? 'on' : 'off'); } catch (e) {}
+    saveState();
     btnSound.classList.toggle('on', next);
     btnSound.setAttribute('aria-pressed', String(next));
     btnSound.textContent = next ? '♫' : '♪';
@@ -947,6 +1005,7 @@
     var on = document.body.classList.toggle('crt');
     btnCrt.classList.toggle('on', on);
     btnCrt.setAttribute('aria-pressed', String(on));
+    saveState();
     toast(on ? 'CRT 滤镜已开启' : 'CRT 滤镜已关闭');
   });
 
@@ -1334,6 +1393,7 @@
   var cardDots = [];
   var cardActive = Math.floor(CARDS.length / 2);
   var suppressCardClick = 0;
+  var tarotSeen = new Set();
 
   CARDS.forEach(function (c, i) {
     var card = document.createElement('button');
@@ -1367,8 +1427,10 @@
       }
       var flipped = card.classList.toggle('flipped');
       card.setAttribute('aria-label', c.name + '：' + (flipped ? c.back : c.q) + '，点击翻面');
+      if (flipped) tarotSeen.add(i);
       AudioFX.tick();
       markDone(3);
+      saveState();
     });
 
     var dot = document.createElement('i');
@@ -1407,6 +1469,7 @@
     cardActive = i;
     layoutCards();
     showQuote(s3Quote, '「' + CARDS[i].q + '」', 2400);
+    saveState();
   }
 
   var deckDrag = null;
@@ -1737,7 +1800,7 @@
   var roomVisited = new Set();
   var roomFlavorSeen = new Set();
   var roomBedSeen = false, roomSleeping = false, roomBedTimer = 0;
-  var roomNoteDropped = false, roomNoteTimer = 0;
+  var roomNoteDropped = false, roomNoteSeen = false, roomNoteTimer = 0;
   var roomX = .49, roomY = .76, roomFacing = 'front', roomFlip = 1;
   var roomTarget = null, roomFrame = 0, roomLast = 0, roomStride = 0;
   var roomAction = null, roomActionTimer = 0, roomDetailTimer = 0, roomFlavorTimer = 0;
@@ -1919,6 +1982,7 @@
     clearRoomAction();
     setRoomMenu(false);
     roomBedSeen = true;
+    saveState();
     roomSleeping = true;
     roomScreen.classList.add('sleeping');
     roomBedSleep.hidden = false;
@@ -1937,6 +2001,7 @@
     if (roomNoteDropped) {
       roomFoldedNote.hidden = false;
       roomFoldedNote.classList.add('present');
+      roomFoldedNote.classList.toggle('seen', roomNoteSeen);
       return;
     }
     var shouldShow = count >= Math.ceil(total / 2);
@@ -1956,6 +2021,8 @@
       roomNoteDropped = true;
       roomFoldedNote.hidden = false;
       roomFoldedNote.classList.add('present');
+      roomFoldedNote.classList.toggle('seen', roomNoteSeen);
+      saveState();
     }, 650);
   }
 
@@ -1966,6 +2033,7 @@
     roomDetail.hidden = false;
     roomThought.textContent = stop.thought;
     roomFlavorSeen.add(stop);
+    saveState();
     roomDecor.forEach(function (item) {
       item.outline.classList.remove('active');
       item.outline.classList.toggle('seen', roomFlavorSeen.has(item));
@@ -2056,6 +2124,8 @@
     if (state.busy || state.scene !== ROOM) return;
     if (roomSleeping) wakeRoom();
     roomFoldedNote.classList.add('seen');
+    roomNoteSeen = true;
+    saveState();
     hideRoomDetail();
     AudioFX.tick();
     goTo(6, [6]);
@@ -2211,7 +2281,85 @@
     }, 100);
   });
 
+  function saveState() {
+    if (document.body.classList.contains('is-loading')) return;
+    var data = {
+      version: 1,
+      sound: soundPreference,
+      crt: document.body.classList.contains('crt'),
+      done: Object.keys(state.done).filter(function (key) { return state.done[key]; }).map(Number),
+      clearedGates: Array.from(clearedGates),
+      visited: Array.from(roomVisited),
+      flavor: roomDecor.filter(function (stop) { return roomFlavorSeen.has(stop); })
+        .map(function (stop) { return stop.name; }),
+      bridge: Array.from(bridgeTouches),
+      bedSeen: roomBedSeen,
+      noteDropped: roomNoteDropped,
+      noteSeen: roomNoteSeen,
+      tarotActive: cardActive,
+      tarotSeen: Array.from(tarotSeen),
+      cardFlipped: !!(cardEls[cardActive] && cardEls[cardActive].classList.contains('flipped'))
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+    savedData = data;
+    updateHeroSaveUI();
+  }
+
+  function restoreState() {
+    var s = savedData;
+    if (!s) {
+      updateHeroSaveUI();
+      return;
+    }
+    if (Array.isArray(s.done)) {
+      s.done.forEach(function (idx) {
+        idx = Number(idx);
+        if (!CHAPTER_PAGE[idx]) return;
+        state.done[idx] = true;
+        var b = pagerBtns[idx];
+        if (b) b.classList.add('done');
+      });
+    }
+    if (Array.isArray(s.clearedGates)) {
+      s.clearedGates.forEach(function (idx) {
+        idx = Number(idx);
+        if (!(idx in gates)) return;
+        clearedGates.add(idx);
+        pageReady.add(idx);
+      });
+    }
+    if (clearedGates.has(14)) HINTS[14] = '讯息已发送';
+    if (Array.isArray(s.bridge)) s.bridge.forEach(function (name) { bridgeTouches.add(name); });
+    if (Array.isArray(s.visited)) s.visited.forEach(function (n) { roomVisited.add(Number(n)); });
+    if (Array.isArray(s.flavor)) {
+      s.flavor.forEach(function (name) {
+        var stop = roomDecor.find(function (item) { return item.name === name; });
+        if (stop) roomFlavorSeen.add(stop);
+      });
+    }
+    roomBedSeen = !!s.bedSeen;
+    roomNoteDropped = !!s.noteDropped;
+    roomNoteSeen = !!s.noteSeen;
+    if (typeof s.tarotActive === 'number' && cardEls.length) {
+      cardActive = Math.max(0, Math.min(CARDS.length - 1, s.tarotActive));
+    }
+    if (Array.isArray(s.tarotSeen)) s.tarotSeen.forEach(function (i) { tarotSeen.add(Number(i)); });
+    if (s.cardFlipped && cardEls[cardActive]) cardEls[cardActive].classList.add('flipped');
+    if (roomNoteDropped) {
+      roomFoldedNote.hidden = false;
+      roomFoldedNote.classList.add('present');
+      roomFoldedNote.classList.toggle('seen', roomNoteSeen);
+    }
+    if (s.crt) {
+      document.body.classList.add('crt');
+      btnCrt.classList.add('on');
+      btnCrt.setAttribute('aria-pressed', 'true');
+    }
+    updateHeroSaveUI();
+  }
+
   /* ---------------- init ---------------- */
+  restoreState();
   updateChrome();
   layoutCards();
   layoutScene2();

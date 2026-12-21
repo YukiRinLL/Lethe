@@ -534,6 +534,23 @@ body.crt .grain { opacity: .16; }
 .hero-enter:hover { filter: brightness(1.15); transform: translateY(-2px); }
 .hero-enter:active { transform: translateY(0) scale(.98); }
 
+.hero-restart {
+  margin-top: 10px;
+  min-height: 34px;
+  padding: 6px 16px;
+  border: 1px solid rgba(190, 214, 255, .28);
+  border-radius: 999px;
+  background: rgba(8, 18, 44, .45);
+  color: rgba(214, 228, 255, .82);
+  font-family: var(--serif-cn);
+  font-size: clamp(10px, calc(1.7 * var(--vmin)), 12px);
+  letter-spacing: .16em;
+  cursor: pointer;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.hero-restart:hover { border-color: rgba(244, 207, 139, .6); color: #f4f8ff; background: rgba(18, 36, 78, .6); }
+.hero-restart[hidden] { display: none; }
+
 .hero-hint {
   margin: 14px 0 0;
   font-family: var(--serif-cn);
