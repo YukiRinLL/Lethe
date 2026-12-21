@@ -749,6 +749,26 @@
     pagerBtns[idx] = b;
   });
 
+  var utilityMenu = $('.utility-menu');
+  [utilityMenu, sceneIndex].forEach(function (menu) {
+    menu.addEventListener('toggle', function () {
+      if (!menu.open) return;
+      if (menu === utilityMenu) sceneIndex.open = false;
+      else utilityMenu.open = false;
+    });
+  });
+  document.addEventListener('pointerdown', function (event) {
+    if (utilityMenu.open && !utilityMenu.contains(event.target)) utilityMenu.open = false;
+    if (sceneIndex.open && !sceneIndex.contains(event.target)) sceneIndex.open = false;
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    var menu = utilityMenu.open ? utilityMenu : (sceneIndex.open ? sceneIndex : null);
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  });
+
   function blockingGate(target) {
     return roomRoute.includes(target) && roomRoute.indexOf(target) > roomRoute.indexOf(state.scene) &&
       gates[state.scene] && !clearedGates.has(state.scene);
@@ -1068,6 +1088,23 @@
     }
     el.addEventListener('pointerup', function (e) { endDrag(e, false); });
     el.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      if (drag || !opts || !opts.onDrop) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var sr = scene.getBoundingClientRect();
+      var point = opts.keyboardDrop ? opts.keyboardDrop() : {
+        x: sr.left + sr.width * 0.5,
+        y: sr.top + sr.height * 0.74
+      };
+      var rel = {
+        x: (point.x - sr.left) / sr.width,
+        y: (point.y - sr.top) / sr.height
+      };
+      opts.onDrop(rel, point.x, point.y, el);
+    });
   }
 
   /* tap on background (ignores interactive controls) */
@@ -1727,6 +1764,10 @@
   }
 
   bindStarDrag(s5Star, scenes[9], {
+    keyboardDrop: function () {
+      var r = s5Slot.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
     onDrop: function (rel, cx, cy) {
       if (state.skyFilled) return;
       var sr = s5Slot.getBoundingClientRect();
@@ -2185,6 +2226,21 @@
   function moveRoomTo(x, y, stop) {
     if (roomSleeping) return;
     stopRoomWalk();
+    if (reduced) {
+      var dx = x - roomX, dy = y - roomY;
+      if (Math.abs(dx) > Math.abs(dy) * .7) {
+        roomFacing = 'side_right';
+        roomFlip = dx < 0 ? -1 : 1;
+      } else {
+        roomFacing = dy < 0 ? 'back' : 'front';
+        roomFlip = 1;
+      }
+      roomX = x;
+      roomY = y;
+      paintCharacter(0);
+      if (stop) openRoomStop(stop);
+      return;
+    }
     roomTarget = { x: x, y: y, stop: stop };
     if (stop) stop.button.classList.add('approaching');
     roomScreen.classList.add('walking');
@@ -2250,7 +2306,7 @@
 
   var pmRaf = 0, pmX = 0, pmY = 0, lastTrail = 0;
   window.addEventListener('pointermove', function (e) {
-    if (e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch' || reduced) return;
     pmX = e.clientX;
     pmY = e.clientY;
     if (pmRaf) return;

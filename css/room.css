@@ -212,8 +212,8 @@
   .room-folded-note.present { animation: none; opacity: 1; visibility: visible; translate: -50% -50%; rotate: -6deg; }
 }
 .room-object {
-  position: absolute; z-index: 2; translate: -50% -50%; min-width: 34px; min-height: 32px;
-  padding: 0; border: 0; border-radius: 4px; cursor: pointer; background: transparent;
+  position: absolute; z-index: 2; translate: -50% -50%; min-width: 36px; min-height: 36px;
+  padding: 0; border: 0; border-radius: 4px; cursor: pointer; background: transparent; touch-action: manipulation;
 }
 .room-object:disabled { cursor: default; }
 .room-outlines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
@@ -285,7 +285,7 @@
 .room-expressions-toggle[aria-expanded="true"]::before { opacity: 1; background: #fff2cf; }
 .room-actions {
   position: absolute; z-index: 8; right: 0; bottom: calc(100% + 10px);
-  display: grid; grid-template-columns: repeat(4, 38px); gap: 5px;
+  display: grid; grid-template-columns: repeat(4, 40px); gap: 5px;
   margin: 0; padding: 8px; list-style: none;
   background: linear-gradient(155deg, #1e427cf5, #0a1b3df8); border: 1px solid #7fa9ea8a;
   border-radius: 14px; box-shadow: 0 10px 28px #01030bcc, inset 0 1px 0 #e4efff26;
@@ -293,7 +293,7 @@
 .room-actions[hidden] { display: none; }
 .room-actions li { display: block; }
 .room-action {
-  width: 38px; height: 38px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center;
   border: 1px solid #7fb0f070; background: linear-gradient(155deg, #21467fe6, #0a1b3ae8);
   color: #dbe7f8; cursor: pointer; box-shadow: 0 3px 8px #02061173; touch-action: manipulation;
 }
@@ -311,7 +311,7 @@
 .room-return {
   position: fixed; z-index: 30; bottom: calc(10px + 0px); left: max(12px, 0px);
   min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: #c9d8ee;
-  cursor: pointer; font: 600 11px var(--serif-cn); text-shadow: 0 1px 6px #030714;
+  cursor: pointer; font: 600 12px var(--serif-cn); text-shadow: 0 1px 6px #030714;
 }
 .room-return:is(:hover, :focus-visible) { color: #fff; text-decoration: underline; }
 .room-return.page-ready { border: 1px solid #a5c7f580; border-radius: 10px; background: #121e32d9; }

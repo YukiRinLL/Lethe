@@ -29,6 +29,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+:is(button, summary, a, input, [role="button"]):focus-visible {
+  outline: 2px solid #f4cf8b;
+  outline-offset: 3px;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -536,7 +541,7 @@ body.crt .grain { opacity: .16; }
 
 .hero-restart {
   margin-top: 10px;
-  min-height: 34px;
+  min-height: 40px;
   padding: 6px 16px;
   border: 1px solid rgba(190, 214, 255, .28);
   border-radius: 999px;
@@ -1481,15 +1486,15 @@ body.crt .grain { opacity: .16; }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: 50%;
   border: 1px solid rgba(180, 208, 255, .28);
   background: rgba(4, 9, 24, .52);
   color: #cfe0ff;
   font-family: Georgia, serif;
-  font-size: 15px;
+  font-size: 16px;
   cursor: pointer;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -1658,7 +1663,7 @@ body[data-scene="0"] .hint { opacity: 0; }
 }
 
 .btn.ghost.small {
-  min-height: 40px;
+  min-height: 44px;
   padding: 9px 18px;
   border-radius: 999px;
   border: 1px solid rgba(180, 206, 255, .35);
@@ -1809,7 +1814,7 @@ body[data-scene="0"] .hint { opacity: 0; }
   .scene[data-scene="7"] .bg::after { background: radial-gradient(60% 55% at 50% 52%, rgba(8, 20, 60, .25), rgba(2, 5, 14, .78) 100%), linear-gradient(180deg, rgba(3, 7, 20, .68) 0%, rgba(3, 7, 20, .18) 36%, rgba(2, 5, 14, .86) 100%); }
   .s5-ending { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(3, 7, 20, .66); }
 
-  .arrow { width: 40px; height: 40px; font-size: 22px; opacity: .8; }
+  .arrow { width: 44px; height: 44px; font-size: 24px; opacity: .8; }
   .arrow.prev { left: max(5px, 0px); }
   .arrow.next { right: max(5px, 0px); }
 
@@ -1851,8 +1856,8 @@ body[data-scene="0"] .hint { opacity: 0; }
   .s5-ending { bottom: calc(108px + 0px); padding: 13px 16px; }
   .s5-ending-text { font-size: 11.5px; line-height: 1.9; margin-bottom: 10px; }
 
-  .pager button { width: 34px; height: 36px; font-size: 11px; }
-  .pager button.inter { width: 18px; }
+  .pager button { width: 40px; height: 40px; font-size: 12px; }
+  .pager button.inter { width: 24px; }
 
 
 
