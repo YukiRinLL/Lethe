@@ -586,7 +586,7 @@ body.crt .grain { opacity: .16; }
   content: '';
   position: absolute;
   inset: 0;
-  background: url('../assets/cutouts/moon.png') center / contain no-repeat;
+  background: url('../assets/cutouts/moon.webp') center / contain no-repeat;
   filter: blur(14px);
   opacity: .55;
   transform: scale(1.32);
@@ -595,7 +595,7 @@ body.crt .grain { opacity: .16; }
   animation: ghostBreath 4.2s ease-in-out infinite;
 }
 
-.s1-moon.cres::before { background-image: url('../assets/cutouts/crescent.png'); }
+.s1-moon.cres::before { background-image: url('../assets/cutouts/crescent.webp'); }
 
 .s1-moon img {
   position: absolute;
@@ -636,7 +636,7 @@ body.crt .grain { opacity: .16; }
   content: '';
   position: absolute;
   inset: 0;
-  background: url('../assets/cutouts/star.png') center / contain no-repeat;
+  background: url('../assets/cutouts/star.webp') center / contain no-repeat;
   filter: blur(12px);
   opacity: .6;
   transform: scale(1.42);
@@ -685,7 +685,7 @@ body.crt .grain { opacity: .16; }
   border-radius: 50%;
   border: 1px solid rgba(200, 224, 255, .42);
   background-color: #0a1638;
-  background-image: url('../assets/bg/06db52fd03086fead850fd6374d70d45.jpg');
+  background-image: url('../assets/bg/06db52fd03086fead850fd6374d70d45.webp');
   background-size: cover;
   background-position: 62% 45%;
   cursor: pointer;
@@ -708,7 +708,7 @@ body.crt .grain { opacity: .16; }
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: url('../assets/bg/06db52fd03086fead850fd6374d70d45.jpg') 62% 45% / cover no-repeat;
+  background: url('../assets/bg/06db52fd03086fead850fd6374d70d45.webp') 62% 45% / cover no-repeat;
   filter: blur(16px);
   opacity: .5;
   transform: scale(1.3);
@@ -839,7 +839,7 @@ body.crt .grain { opacity: .16; }
   pointer-events: none;
 }
 .i2-signal {
-  background: url('../assets/bg/Image_1797406433064_969.jpg') center / 100% 100% no-repeat;
+  background: url('../assets/bg/Image_1797406433064_969.webp') center / 100% 100% no-repeat;
   opacity: 0;
 }
 .i2-screen::after {

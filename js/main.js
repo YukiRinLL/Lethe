@@ -1523,10 +1523,10 @@
      INTERLUDE III · TRIPTYQUE (page 6) — four image cards
      ========================================================= */
   var TRI = [
-    { img: 'assets/bg/Image_1797406408626_260.jpg', line: '「她用双手护住星光，像护住一支快熄的蜡烛。」' },
-    { img: 'assets/bg/Image_1797406403961_668.jpg', line: '「海把天空折成三折，藏进最深的一页。」' },
-    { img: 'assets/bg/Image_1797406406201_125.jpg', line: '「夜半的电话亭无人接听，只有潮声在应答。」' },
-    { img: 'assets/bg/Image_1797406401461_221.jpg', line: '「壁炉只剩余烬，窗外的灯还亮着。」' }
+    { img: 'assets/bg/Image_1797406408626_260.webp', line: '「她用双手护住星光，像护住一支快熄的蜡烛。」' },
+    { img: 'assets/bg/Image_1797406403961_668.webp', line: '「海把天空折成三折，藏进最深的一页。」' },
+    { img: 'assets/bg/Image_1797406406201_125.webp', line: '「夜半的电话亭无人接听，只有潮声在应答。」' },
+    { img: 'assets/bg/Image_1797406401461_221.webp', line: '「壁炉只剩余烬，窗外的灯还亮着。」' }
   ];
   var triGrid = $('#triGrid');
   var i3Quote = $('#i3Quote');
@@ -1544,7 +1544,7 @@
           '<img src="' + t.img + '" alt="" draggable="false">' +
         '</span>' +
         '<span class="tri-face tri-back">' +
-          '<img src="assets/cutouts/sigil.png" alt="">' +
+          '<img src="assets/cutouts/sigil.webp" alt="">' +
           '<span class="tri-line">' + t.line + '</span>' +
         '</span>' +
       '</span>';
@@ -2381,7 +2381,12 @@
     });
     var jobs = Array.from(images.values(), function (img) { return img.decode(); });
     Object.values(roomFrames).forEach(function (frames) { frames.forEach(function (img) { jobs.push(img.decode()); }); });
-    if (document.fonts) document.fonts.forEach(function (face) { jobs.push(face.load()); });
+    if (document.fonts) {
+      document.fonts.forEach(function (face) {
+        if (/Noto Serif SC/i.test(face.family)) face.load().catch(function () {});
+        else jobs.push(face.load());
+      });
+    }
 
     var audioSrc = bgmEl.dataset.src;
     // Local files cannot be fetched from a file:// page; the media element can open them directly.
