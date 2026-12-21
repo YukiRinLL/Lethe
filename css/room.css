@@ -156,8 +156,8 @@
   50% { filter: drop-shadow(0 5px 6px #020612aa) drop-shadow(0 0 12px #f4cf8bbb); }
 }
 .room-character {
-  position: absolute; z-index: 3; width: 17%; max-width: 176px; aspect-ratio: 48 / 43;
-  transform: scaleX(var(--facing, 1)); transform-origin: 0 0; pointer-events: none;
+  position: absolute; z-index: 3; left: 0; top: 0; width: 17%; max-width: 176px; aspect-ratio: 48 / 43;
+  transform-origin: 0 0; will-change: transform; pointer-events: none;
 }
 .room-character::before {
   content: ''; position: absolute; z-index: 0; left: 0; top: 0; width: 58%; aspect-ratio: 4.2 / 1;
@@ -219,24 +219,26 @@
 .room-outlines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 .room-outlines path { fill: none; stroke: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .room-outlines .guided {
-  stroke: #f4cf8b; stroke-width: 1.8px; filter: drop-shadow(0 0 4px #f2c57ea0);
+  stroke: #f4cf8b; stroke-width: 1.8px; filter: drop-shadow(0 0 5px #f2c57ea0);
   animation: room-guide-pulse 1.7s ease-in-out infinite;
 }
 @keyframes room-guide-pulse {
-  0%, 100% { opacity: .32; stroke-width: 1.5px; filter: drop-shadow(0 0 2px #f2c57e55); }
-  50% { opacity: 1; stroke-width: 2.1px; filter: drop-shadow(0 0 8px #ffd99acc); }
+  0%, 100% { opacity: .32; }
+  50% { opacity: 1; }
 }
 .room-outlines .visited { stroke: #9fc3e9a8; stroke-width: 1.35px; }
 .room-outlines .flavor {
   stroke: #cfe0ff; stroke-width: 1.2px; stroke-dasharray: 4 5; opacity: .32;
+  filter: drop-shadow(0 0 2px #a5c7f560);
   animation: room-flavor-pulse 1.7s ease-in-out infinite;
 }
 .room-outlines .flavor.seen, .room-outlines .flavor.active { animation: none; opacity: .55; }
 .room-outlines .flavor.active { opacity: 1; stroke: #dceaff; filter: drop-shadow(0 0 4px #a5c7f580); }
 @keyframes room-flavor-pulse {
-  0%, 100% { opacity: .24; filter: drop-shadow(0 0 1px #a5c7f550); }
-  50% { opacity: 1; filter: drop-shadow(0 0 5px #b9d4ffcc); }
+  0%, 100% { opacity: .24; }
+  50% { opacity: 1; }
 }
+.room-screen.walking .room-outlines path { animation-play-state: paused; }
 .bridge-people path:not(.touched) { stroke: #e1bd7aac; animation: none !important; }
 .bridge-people path.touched { stroke: #9fc3e9a8; }
 .room-dialog {

@@ -392,9 +392,8 @@
     function resize() {
       W = STAGE_W;
       H = STAGE_H;
-      var mobile = W < 720;
       DPR = Math.min((window.devicePixelRatio || 1) * stageScale, 2.5);
-      frameInterval = (mobile || reduced) ? 32 : 16;
+      frameInterval = (touchDevice || reduced) ? 32 : 16;
       var cw = Math.round(W * DPR), ch = Math.round(H * DPR);
       canvas.width = cw; canvas.height = ch;
       /* trail layer stays at 1x CSS resolution: cheaper to fade/composite, softer ghost */
@@ -800,6 +799,7 @@
     if (n === ROOM) {
       hideRoomDetail();
       updateRoomGuide();
+      paintCharacter(roomAction ? roomAction.frame : 0);
     } else if (n !== 0) roomVisited.add(n);
     if (n === 1 || n === 9) {
       $$('.draggable', scenes[n]).forEach(function (star, index) {
@@ -1794,10 +1794,14 @@
       : '';
   }
 
+  var roomMapW = 0, roomMapH = 0;
   function paintCharacter(frame) {
-    roomCharacter.style.left = roomX * 100 + '%';
-    roomCharacter.style.top = roomY * 100 + '%';
-    roomCharacter.style.setProperty('--facing', roomFlip);
+    if (!roomMapW) {
+      roomMapW = roomMap.clientWidth;
+      roomMapH = roomMap.clientHeight;
+    }
+    roomCharacter.style.transform = 'translate3d(' + (roomX * roomMapW).toFixed(1) + 'px,' +
+      (roomY * roomMapH).toFixed(1) + 'px,0) scaleX(' + roomFlip + ')';
     var anchor = roomAnchors[roomFacing][frame] || roomAnchors[roomFacing][0];
     var src = roomFrames[roomFacing][frame].src;
     if (roomSprite.src !== src) roomSprite.src = src;
@@ -1882,6 +1886,7 @@
     cancelAnimationFrame(roomFrame);
     roomFrame = roomLast = roomStride = 0;
     roomTarget = null;
+    roomScreen.classList.remove('walking');
     clearRoomAction();
     setRoomMenu(false);
     roomStops.concat(roomDecor).forEach(function (stop) { stop.button.classList.remove('approaching'); });
@@ -2073,7 +2078,7 @@
   function walkRoom(now) {
     roomFrame = 0;
     if (state.scene !== ROOM) return;
-    var dt = Math.min(.04, (now - (roomLast || now - 16)) / 1000);
+    var dt = Math.min(.1, (now - (roomLast || now - 16)) / 1000);
     roomLast = now;
     if (!roomTarget) {
       paintCharacter(roomAction ? roomAction.frame : 0);
@@ -2112,6 +2117,7 @@
     stopRoomWalk();
     roomTarget = { x: x, y: y, stop: stop };
     if (stop) stop.button.classList.add('approaching');
+    roomScreen.classList.add('walking');
     roomFrame = requestAnimationFrame(walkRoom);
   }
 
