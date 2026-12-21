@@ -1,0 +1,12 @@
+{
+  "name": "lethe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lethe · Le Fleuve des Songes — interactive gothic night tale",
+  "scripts": {
+    "test": "node tests/smoke.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

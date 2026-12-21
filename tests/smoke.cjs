@@ -1,0 +1,352 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright-core');
+
+const PAGE_URL = pathToFileURL(path.resolve(__dirname, '..', 'index.html')).href;
+
+async function launch() {
+  const attempts = [];
+  if (process.env.CHROME_PATH) attempts.push({ executablePath: process.env.CHROME_PATH });
+  if (process.env.BROWSER_CHANNEL) attempts.push({ channel: process.env.BROWSER_CHANNEL });
+  attempts.push({ channel: 'chrome' }, { channel: 'msedge' }, {});
+  let lastError;
+  for (const options of attempts) {
+    try { return await chromium.launch(options); }
+    catch (error) { lastError = error; }
+  }
+  throw lastError;
+}
+
+async function openPage(browser, options = {}) {
+  const context = await browser.newContext({
+    viewport: options.viewport || { width: 1280, height: 800 },
+    reducedMotion: options.reducedMotion || 'no-preference',
+    hasTouch: !!options.hasTouch
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push('ERR ' + error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push('CON ' + message.text()); });
+  page.on('requestfailed', request => errors.push('REQ ' + request.url()));
+  await page.goto(PAGE_URL);
+  await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+  return { context, page, errors };
+}
+
+async function waitScene(page, n) {
+  await page.waitForFunction(id => {
+    if (document.body.dataset.scene !== String(id)) return false;
+    const active = document.querySelector('.scene.active');
+    if (!active) return false;
+    return !active.getAnimations().some(animation => {
+      const timing = animation.effect && animation.effect.getTiming && animation.effect.getTiming();
+      return timing && timing.iterations !== Infinity;
+    });
+  }, n);
+  await page.waitForTimeout(80);
+}
+
+async function jump(page, n) {
+  const open = await page.locator('#sceneIndex').evaluate(el => el.open);
+  if (!open) await page.locator('#sceneIndex summary').click();
+  await page.locator(`[data-go="${n}"]`).click();
+  await waitScene(page, n);
+}
+
+async function enterRoom(page) {
+  await page.locator('#heroEnter').click();
+  await waitScene(page, 15);
+}
+
+async function testStageScaling(browser) {
+  const viewports = [
+    { width: 540, height: 630 },
+    { width: 1280, height: 800 },
+    { width: 360, height: 640 },
+    { width: 844, height: 390 }
+  ];
+  let baseline = null;
+  for (const viewport of viewports) {
+    const { context, page, errors } = await openPage(browser, { viewport });
+    try {
+      const measured = await page.evaluate(() => {
+        const stage = document.querySelector('#experience').getBoundingClientRect();
+        const hero = document.querySelector('#heroEnter').getBoundingClientRect();
+        return {
+          stage: { left: stage.left, top: stage.top, width: stage.width, height: stage.height },
+          hero: {
+            x: (hero.left - stage.left) / stage.width,
+            y: (hero.top - stage.top) / stage.height,
+            w: hero.width / stage.width,
+            h: hero.height / stage.height
+          },
+          vw: window.innerWidth,
+          vh: window.innerHeight
+        };
+      });
+      const expected = Math.min(viewport.width / 540, viewport.height / 630);
+      assert(Math.abs(measured.stage.width / 540 - expected) < 0.002, 'stage width scale');
+      assert(Math.abs(measured.stage.height / 630 - expected) < 0.002, 'stage height scale');
+      assert(Math.abs(measured.stage.width / measured.stage.height - 540 / 630) < 0.002, 'stage ratio');
+      assert(measured.stage.left >= -1 && measured.stage.top >= -1, 'stage inside viewport start');
+      assert(measured.stage.left + measured.stage.width <= measured.vw + 1, 'stage inside viewport right');
+      assert(measured.stage.top + measured.stage.height <= measured.vh + 1, 'stage inside viewport bottom');
+      if (!baseline) baseline = measured.hero;
+      for (const key of ['x', 'y', 'w', 'h']) {
+        assert(Math.abs(measured.hero[key] - baseline[key]) < 0.003, 'hero layout matches baseline: ' + key);
+      }
+      await enterRoom(page);
+      const room = await page.evaluate(() => {
+        const stage = document.querySelector('#experience').getBoundingClientRect();
+        const map = document.querySelector('#roomMap').getBoundingClientRect();
+        return {
+          x: (map.left - stage.left) / stage.width,
+          y: (map.top - stage.top) / stage.height,
+          w: map.width / stage.width,
+          h: map.height / stage.height
+        };
+      });
+      if (!baseline.room) baseline.room = room;
+      for (const key of ['x', 'y', 'w', 'h']) {
+        assert(Math.abs(room[key] - baseline.room[key]) < 0.003, 'room layout matches baseline: ' + key);
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('✓ fixed 540×630 stage across viewports');
+}
+
+async function testJourney(browser) {
+  const { context, page, errors } = await openPage(browser);
+  try {
+    const map = page.locator('#roomMap');
+    const back = async () => { await page.locator('#roomReturn').click(); await waitScene(page, 15); };
+    const scale = await page.evaluate(() => document.querySelector('#experience').getBoundingClientRect().width / 540);
+    assert.equal((await page.locator('#heroEnter').innerText()).trim(), '进入梦境 ✦');
+    await enterRoom(page);
+
+    await map.getByRole('button', { name: '窗户', exact: true }).click();
+    await waitScene(page, 1);
+    const star = await page.locator('#s1Star').boundingBox();
+    const scene = await page.locator('.scene[data-scene="1"]').boundingBox();
+    await page.mouse.move(star.x + star.width / 2, star.y + star.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(scene.x + scene.width * 0.5, scene.y + scene.height * 0.8, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('#arrowNext').getAttribute('aria-disabled') === 'false');
+    await page.locator('#arrowNext').click();
+    await waitScene(page, 2);
+    await page.locator('[data-art="waiting"]').click();
+    await page.locator('[data-art="leaving"]').click();
+    await back();
+
+    await map.getByRole('button', { name: '蝴蝶标本', exact: true }).click();
+    await waitScene(page, 3);
+    await page.evaluate(() => { const moth = document.querySelector('#s2Moth'); for (let i = 0; i < 5; i++) moth.click(); });
+    await back();
+
+    await map.getByRole('button', { name: '旧电视', exact: true }).click();
+    await waitScene(page, 11);
+    await page.locator('.city-exposure-trigger').click();
+    await page.waitForFunction(() => document.querySelector('#arrowNext').getAttribute('aria-disabled') === 'false');
+    await page.locator('#arrowNext').click();
+    await waitScene(page, 4);
+    await page.locator('[data-art="signal"]').click();
+    await back();
+
+    await map.getByRole('button', { name: '功能机', exact: true }).click();
+    await waitScene(page, 14);
+    for (const key of ['4', '5', '9', 'ok']) await page.locator(`[data-phone-key="${key}"]`).click();
+    await back();
+
+    await map.getByRole('button', { name: '塔罗桌', exact: true }).click();
+    await waitScene(page, 5);
+    const deck = await page.locator('#deckWrap').boundingBox();
+    await page.mouse.move(deck.x + deck.width * 0.7, deck.y + deck.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(deck.x + deck.width * 0.7 - 120 * scale, deck.y + deck.height * 0.5, { steps: 8 });
+    await page.mouse.up();
+    await page.locator('#btnDraw').click();
+    await page.locator('.card.active').click();
+    assert.equal(await page.locator('.card.active').evaluate(el => el.classList.contains('flipped')), true);
+    assert.equal(await page.locator('#arrowNext').isDisabled(), true);
+    await back();
+    assert.match(await page.locator('#roomProgress').innerText(), /5 \/ 9/);
+
+    const note = page.locator('#roomFoldedNote');
+    await page.waitForFunction(() => {
+      const el = document.querySelector('#roomFoldedNote');
+      return !el.hidden && el.classList.contains('present');
+    });
+    assert.match(await note.evaluate(el => getComputedStyle(el).animationName), /room-note-glow/);
+    await note.click();
+    await waitScene(page, 6);
+    await page.locator('.tri').first().click();
+    await back();
+    await page.waitForTimeout(120);
+    assert.equal(await note.isVisible(), true);
+    assert.equal(await note.evaluate(el => el.classList.contains('seen')), true);
+    assert.equal(await note.evaluate(el => getComputedStyle(el).animationName), 'none');
+    await note.click();
+    await waitScene(page, 6);
+    await back();
+
+    await map.getByRole('button', { name: '床', exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector('#roomBedSleep').hidden);
+    await page.waitForTimeout(1800);
+    assert.equal(await page.locator('.room-screen').evaluate(el => el.classList.contains('sleeping')), true);
+    assert.equal(await page.locator('.room-sleep-shade').evaluate(el => parseFloat(getComputedStyle(el).opacity) > 0.9), true);
+    assert.equal(await page.locator('#roomSleepZzz').evaluate(el => getComputedStyle(el).visibility), 'visible');
+    const mapBox = await map.boundingBox();
+    await page.mouse.click(mapBox.x + mapBox.width * 0.5, mapBox.y + mapBox.height * 0.8);
+    await page.waitForFunction(() => document.querySelector('#roomBedSleep').hidden);
+
+    await jump(page, 9);
+    await page.locator('#s5Cat').click();
+    const finalStar = await page.locator('#s5Star').boundingBox();
+    const slot = await page.locator('#s5Slot').boundingBox();
+    await page.mouse.move(finalStar.x + finalStar.width / 2, finalStar.y + finalStar.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(slot.x + slot.width / 2, slot.y + slot.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('.scene[data-scene="9"]').classList.contains('ended'));
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+  console.log('✓ full journey, note, sleep and ending');
+}
+
+async function testPersistence(browser) {
+  const { context, page, errors } = await openPage(browser);
+  try {
+    const map = page.locator('#roomMap');
+    const back = async () => { await page.locator('#roomReturn').click(); await waitScene(page, 15); };
+    await enterRoom(page);
+
+    await jump(page, 14);
+    for (const key of ['4', '5', '9', 'ok']) await page.locator(`[data-phone-key="${key}"]`).click();
+    await back();
+    assert.match(await page.locator('#roomProgress').innerText(), /1 \/ 9/);
+    await page.locator('.utility-menu summary').click();
+    await page.locator('#btnCrt').click();
+    await page.locator('.utility-menu summary').click();
+
+    await jump(page, 5);
+    await page.locator('.card.active').click();
+    await back();
+
+    await page.reload();
+    await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+    assert.equal((await page.locator('#heroEnter').innerText()).trim(), '继续旅程 ✦');
+    assert.equal(await page.locator('#heroRestart').isVisible(), true);
+    assert.equal(await page.evaluate(() => document.body.classList.contains('crt')), true);
+    await enterRoom(page);
+    assert.match(await page.locator('#roomProgress').innerText(), /2 \/ 9/);
+    await jump(page, 5);
+    assert.equal(await page.locator('.card.active').evaluate(el => el.classList.contains('flipped')), true);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('lethe.save.v1')));
+    assert.equal(saved.crt, true);
+    assert(saved.clearedGates.includes(14));
+    assert(saved.visited.includes(5));
+
+    await jump(page, 0);
+    assert.equal((await page.locator('#heroEnter').innerText()).trim(), '继续旅程 ✦');
+    await page.locator('#heroRestart').click();
+    assert.equal(await page.locator('#heroRestart').innerText(), '再点一次确认重新开始');
+    await Promise.all([page.waitForNavigation(), page.locator('#heroRestart').click()]);
+    await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+    assert.equal((await page.locator('#heroEnter').innerText()).trim(), '进入梦境 ✦');
+    assert.equal(await page.locator('#heroRestart').isHidden(), true);
+    assert.equal(await page.evaluate(() => document.body.classList.contains('crt')), true);
+    const cleared = await page.evaluate(() => JSON.parse(localStorage.getItem('lethe.save.v1')));
+    assert.deepEqual(cleared.visited || [], []);
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+  console.log('✓ progress persistence, continue and restart');
+}
+
+async function testAccessibility(browser) {
+  const { context, page, errors } = await openPage(browser, { viewport: { width: 540, height: 630 } });
+  try {
+    const sizes = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      return {
+        enter: box('#heroEnter').height,
+        tool: box('.utility-menu summary').height,
+        arrow: box('#arrowNext').height
+      };
+    });
+    assert(sizes.enter >= 44 && sizes.tool >= 44 && sizes.arrow >= 44, 'primary controls are at least 44px');
+    await enterRoom(page);
+
+    await page.locator('.utility-menu summary').click();
+    assert.equal(await page.locator('.utility-menu').evaluate(el => el.open), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.utility-menu').evaluate(el => el.open), false);
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('.utility-menu summary')), true);
+
+    await page.locator('#sceneIndex summary').click();
+    assert.equal(await page.locator('#sceneIndex').evaluate(el => el.open), true);
+    await page.waitForTimeout(350);
+    const itemHeight = await page.locator('.scene-index .pager button').first().evaluate(el => el.getBoundingClientRect().height);
+    assert(itemHeight >= 44, 'chapter menu rows are at least 44px');
+    await page.locator('.utility-menu summary').click();
+    await page.waitForTimeout(50);
+    assert.equal(await page.locator('#sceneIndex').evaluate(el => el.open), false);
+    assert.equal(await page.locator('.utility-menu').evaluate(el => el.open), true);
+    await page.locator('#roomMap').click({ position: { x: 20, y: 20 } });
+    await page.waitForTimeout(50);
+    assert.equal(await page.locator('.utility-menu').evaluate(el => el.open), false);
+
+    await jump(page, 1);
+    await page.locator('#s1Star').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#arrowNext').getAttribute('aria-disabled') === 'false');
+
+    await jump(page, 9);
+    await page.locator('#s5Cat').click();
+    await page.locator('#s5Star').focus();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.querySelector('.scene[data-scene="9"]').classList.contains('ended'));
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+
+  const reduced = await openPage(browser, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  try {
+    await enterRoom(reduced.page);
+    await reduced.page.locator('#roomMap').getByRole('button', { name: '窗户', exact: true }).click();
+    await waitScene(reduced.page, 1);
+    assert.equal(await reduced.page.evaluate(() => document.body.dataset.scene), '1');
+    assert.deepEqual(reduced.errors, []);
+  } finally {
+    await reduced.context.close();
+  }
+  console.log('✓ keyboard controls, menu focus, touch sizes and reduced motion');
+}
+
+(async () => {
+  const browser = await launch();
+  try {
+    await testStageScaling(browser);
+    await testJourney(browser);
+    await testPersistence(browser);
+    await testAccessibility(browser);
+    console.log('All Lethe smoke tests passed.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
