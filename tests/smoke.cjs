@@ -422,6 +422,43 @@ async function testRoomSceneSelect(browser) {
   console.log('✓ room scene selector persists manual and automatic choices');
 }
 
+async function testAllHolidayScenes(browser) {
+  const scenes = [
+    ['normal', 'assets/room_blue.webp'],
+    ['christmas', 'assets/christmas_room.webp'],
+    ['birthday', 'assets/birthday_room.webp'],
+    ['halloween', 'assets/halloween_room.webp'],
+    ['lunar_new_year', 'assets/lunar_new_year_room.webp'],
+    ['mid_autumn', 'assets/mid_autumn_room.webp'],
+    ['valentines', 'assets/valentines_room.webp'],
+    ['new_year_eve', 'assets/new_year_eve_room.webp'],
+    ['easter', 'assets/easter_room.webp'],
+    ['qixi', 'assets/qixi_room.webp'],
+    ['anniversary', 'assets/anniversary_room.webp']
+  ];
+  const { context, page, errors } = await openPage(browser, { date: [2026, 6, 10] });
+  try {
+    const options = await page.locator('#roomSceneSelect option').evaluateAll(list => list.map(item => item.value));
+    assert.deepEqual(options, ['auto'].concat(scenes.map(scene => scene[0])));
+    await page.locator('.utility-menu summary').click();
+    for (const [value, expected] of scenes) {
+      await page.locator('#roomSceneSelect').selectOption(value);
+      await page.waitForFunction(src => {
+        const el = document.querySelector('.room-art');
+        return el.getAttribute('src') === src && el.complete && el.naturalWidth === 1536;
+      }, expected);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lethe.save.v1')).roomScene), value);
+    }
+    await page.reload();
+    await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+    assert.equal(await page.locator('.room-art').getAttribute('src'), 'assets/anniversary_room.webp');
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+  console.log('✓ all holiday room scenes load and persist');
+}
+
 (async () => {
   const browser = await launch();
   try {
@@ -431,6 +468,7 @@ async function testRoomSceneSelect(browser) {
     await testAccessibility(browser);
     await testRoomScenes(browser);
     await testRoomSceneSelect(browser);
+    await testAllHolidayScenes(browser);
     console.log('All Lethe smoke tests passed.');
   } finally {
     await browser.close();

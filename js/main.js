@@ -49,10 +49,31 @@
   var ROOM_SCENES = {
     normal: 'assets/room_blue.webp',
     christmas: 'assets/christmas_room.webp',
-    birthday: 'assets/birthday_room.webp'
+    birthday: 'assets/birthday_room.webp',
+    halloween: 'assets/halloween_room.webp',
+    lunar_new_year: 'assets/lunar_new_year_room.webp',
+    mid_autumn: 'assets/mid_autumn_room.webp',
+    valentines: 'assets/valentines_room.webp',
+    new_year_eve: 'assets/new_year_eve_room.webp',
+    easter: 'assets/easter_room.webp',
+    qixi: 'assets/qixi_room.webp',
+    anniversary: 'assets/anniversary_room.webp'
   };
-  var ROOM_SCENE_LABELS = { normal: '普通房间', christmas: '圣诞房间', birthday: '生日房间', auto: '自动场景' };
-  var ROOM_SCENE_OPTIONS = ['auto', 'normal', 'christmas', 'birthday'];
+  var ROOM_SCENE_LABELS = {
+    auto: '自动场景',
+    normal: '普通房间',
+    christmas: '圣诞房间',
+    birthday: '生日房间',
+    halloween: '万圣节房间',
+    lunar_new_year: '春节房间',
+    mid_autumn: '中秋节房间',
+    valentines: '情人节房间',
+    new_year_eve: '跨年夜房间',
+    easter: '复活节房间',
+    qixi: '七夕房间',
+    anniversary: '周年纪念日房间'
+  };
+  var ROOM_SCENE_OPTIONS = ['auto'].concat(Object.keys(ROOM_SCENES));
 
   function autoRoomScene(date) {
     if (isBirthdaySeason(date)) return 'birthday';
