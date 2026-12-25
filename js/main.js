@@ -144,21 +144,19 @@
     }
     return beijingDay((a + b) / 2 - deltaT(year) / 86400);
   }
-  function lunarMonthDay(dayNumber) {
-    var d = new Date(dayNumber * 86400000);
-    return [d.getUTCMonth(), d.getUTCDate()];
-  }
   function lunarFestivalDay(year, target, offset, month, day) {
     var termDay = solarTermDay(year, target, month, day);
     var k = Math.round((termDay + 2440587.5 - 8 / 24 - 2451550.09765) / 29.530588853);
     while (newMoonDay(k) > termDay) k--;
     while (newMoonDay(k + 1) <= termDay) k++;
-    return lunarMonthDay(newMoonDay(k) + offset);
+    return newMoonDay(k) + offset;
   }
   function lunarFestivals(year) {
     if (LUNAR_CACHE[year]) return LUNAR_CACHE[year];
+    var cny = lunarFestivalDay(year, 330, 0, 2, 19);
     var festivals = {
-      cny: lunarFestivalDay(year, 330, 0, 2, 19),
+      cnyStart: cny - 1,
+      cnyEnd: cny + 7,
       mid: lunarFestivalDay(year, 180, 14, 9, 23),
       qixi: lunarFestivalDay(year, 150, 6, 8, 23)
     };
@@ -182,11 +180,12 @@
   function autoRoomScene(date) {
     if (isBirthdaySeason(date)) return 'birthday';
     if (isChristmasSeason(date)) return 'christmas';
-    var lunar = lunarFestivals(date.getFullYear());
     var month = date.getMonth(), day = date.getDate();
-    if (month === lunar.cny[0] && day === lunar.cny[1]) return 'lunar_new_year';
-    if (month === lunar.mid[0] && day === lunar.mid[1]) return 'mid_autumn';
-    if (month === lunar.qixi[0] && day === lunar.qixi[1]) return 'qixi';
+    var dayNumber = Math.floor(Date.UTC(date.getFullYear(), month, day) / 86400000);
+    var lunar = lunarFestivals(date.getFullYear());
+    if (dayNumber >= lunar.cnyStart && dayNumber <= lunar.cnyEnd) return 'lunar_new_year';
+    if (dayNumber === lunar.mid) return 'mid_autumn';
+    if (dayNumber === lunar.qixi) return 'qixi';
     if (month === 1 && day === 14) return 'valentines';
     if (month === 9 && day === 31) return 'halloween';
     if ((month === 11 && day === 31) || (month === 0 && day === 1)) return 'new_year_eve';
@@ -194,22 +193,42 @@
     if (month === 11 && day === 17) return 'anniversary';
     return 'normal';
   }
-  var roomScenePreference = savedData && ROOM_SCENE_OPTIONS.indexOf(savedData.roomScene) >= 0
-    ? savedData.roomScene
-    : savedData && typeof savedData.christmas === 'boolean'
-      ? (savedData.christmas ? 'christmas' : 'normal')
-      : 'auto';
+  var roomScenePreference = 'auto';
   var roomSceneSelect = $('#roomSceneSelect');
+  var roomSceneTrigger = $('#roomSceneTrigger');
+  var roomSceneValue = $('#roomSceneValue');
+  var roomSceneMenu = $('#roomSceneMenu');
+  var roomSceneOptions = $$('.scene-option', roomSceneMenu);
   var roomArt = $('.room-art');
 
+  function closeSceneMenu(refocus) {
+    if (roomSceneMenu.hidden) return;
+    roomSceneMenu.hidden = true;
+    roomSceneSelect.classList.remove('open');
+    roomSceneTrigger.setAttribute('aria-expanded', 'false');
+    if (refocus) roomSceneTrigger.focus();
+  }
+  function openSceneMenu() {
+    if (!roomSceneMenu.hidden) return;
+    roomSceneMenu.hidden = false;
+    roomSceneSelect.classList.add('open');
+    roomSceneTrigger.setAttribute('aria-expanded', 'true');
+    var selected = roomSceneOptions.find(function (option) {
+      return option.dataset.value === roomScenePreference;
+    }) || roomSceneOptions[0];
+    if (selected) selected.focus();
+  }
   function setRoomScene(pref, silent) {
+    if (ROOM_SCENE_OPTIONS.indexOf(pref) < 0) pref = 'auto';
     roomScenePreference = pref;
     roomArt.src = ROOM_SCENES[pref === 'auto' ? autoRoomScene(new Date()) : pref];
-    roomSceneSelect.value = pref;
-    if (!silent) {
-      saveState();
-      toast('房间场景：' + ROOM_SCENE_LABELS[pref]);
-    }
+    roomSceneSelect.dataset.value = pref;
+    roomSceneOptions.forEach(function (option) {
+      var selected = option.dataset.value === pref;
+      option.setAttribute('aria-selected', String(selected));
+      if (selected) roomSceneValue.textContent = option.textContent;
+    });
+    if (!silent) toast('房间场景：' + ROOM_SCENE_LABELS[pref]);
   }
   setRoomScene(roomScenePreference, true);
 
@@ -933,7 +952,10 @@
   var utilityMenu = $('.utility-menu');
   [utilityMenu, sceneIndex].forEach(function (menu) {
     menu.addEventListener('toggle', function () {
-      if (!menu.open) return;
+      if (!menu.open) {
+        if (menu === utilityMenu) closeSceneMenu(false);
+        return;
+      }
       if (menu === utilityMenu) sceneIndex.open = false;
       else utilityMenu.open = false;
     });
@@ -1148,8 +1170,7 @@
     var prefs = {
       version: 1,
       sound: soundPreference,
-      crt: document.body.classList.contains('crt'),
-      roomScene: roomScenePreference
+      crt: document.body.classList.contains('crt')
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(prefs)); } catch (err) {}
     location.reload();
@@ -1211,8 +1232,45 @@
     toast(on ? 'CRT 滤镜已开启' : 'CRT 滤镜已关闭');
   });
 
-  roomSceneSelect.addEventListener('change', function () {
-    setRoomScene(roomSceneSelect.value, false);
+  roomSceneTrigger.addEventListener('click', function () {
+    if (roomSceneMenu.hidden) openSceneMenu();
+    else closeSceneMenu(false);
+  });
+  roomSceneTrigger.addEventListener('keydown', function (event) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      openSceneMenu();
+    } else if (event.key === 'Escape' && !roomSceneMenu.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSceneMenu(true);
+    }
+  });
+  roomSceneMenu.addEventListener('click', function (event) {
+    var option = event.target.closest('.scene-option');
+    if (!option) return;
+    setRoomScene(option.dataset.value, false);
+    closeSceneMenu(true);
+  });
+  roomSceneMenu.addEventListener('keydown', function (event) {
+    var index = roomSceneOptions.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSceneMenu(true);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      var step = event.key === 'ArrowDown' ? 1 : -1;
+      roomSceneOptions[(index + step + roomSceneOptions.length) % roomSceneOptions.length].focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      roomSceneOptions[0].focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      roomSceneOptions[roomSceneOptions.length - 1].focus();
+    } else if (event.key === 'Tab') {
+      closeSceneMenu(false);
+    }
   });
 
   /* =========================================================
@@ -2529,7 +2587,6 @@
       version: 1,
       sound: soundPreference,
       crt: document.body.classList.contains('crt'),
-      roomScene: roomScenePreference,
       done: Object.keys(state.done).filter(function (key) { return state.done[key]; }).map(Number),
       clearedGates: Array.from(clearedGates),
       visited: Array.from(roomVisited),

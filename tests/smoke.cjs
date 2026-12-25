@@ -75,6 +75,11 @@ async function enterRoom(page) {
   await waitScene(page, 15);
 }
 
+async function chooseScene(page, value) {
+  await page.locator('#roomSceneTrigger').click();
+  await page.locator(`.scene-option[data-value="${value}"]`).click();
+}
+
 async function testStageScaling(browser) {
   const viewports = [
     { width: 540, height: 630 },
@@ -309,6 +314,27 @@ async function testAccessibility(browser) {
     assert.equal(await page.locator('.utility-menu').evaluate(el => el.open), false);
     assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('.utility-menu summary')), true);
 
+    await page.locator('.utility-menu summary').click();
+    await page.locator('#roomSceneTrigger').click();
+    assert.equal(await page.locator('#roomSceneMenu').isVisible(), true);
+    assert.equal(await page.locator('#roomSceneTrigger').getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.value), 'auto');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.value), 'normal');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#roomSceneSelect').dataset.value === 'normal');
+    assert.equal(await page.locator('#roomSceneMenu').isHidden(), true);
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#roomSceneTrigger')), true);
+    assert.equal(await page.locator('.utility-menu').evaluate(el => el.open), true);
+
+    await page.locator('#roomSceneTrigger').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#roomSceneMenu').isHidden(), true);
+    assert.equal(await page.locator('.utility-menu').evaluate(el => el.open), true);
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#roomSceneTrigger')), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.utility-menu').evaluate(el => el.open), false);
+
     await page.locator('#sceneIndex summary').click();
     assert.equal(await page.locator('#sceneIndex').evaluate(el => el.open), true);
     await page.waitForTimeout(350);
@@ -377,7 +403,7 @@ async function testRoomScenes(browser) {
       }));
       assert.equal(art.src, item.expected);
       assert.equal(art.loaded, true);
-      assert.equal(await page.locator('#roomSceneSelect').inputValue(), 'auto');
+      assert.equal(await page.locator('#roomSceneSelect').getAttribute('data-value'), 'auto');
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -391,7 +417,7 @@ async function testHolidaySchedule(browser) {
     { date: [2026, 9, 30, 23, 59], expected: 'assets/room_blue.webp' },
     { date: [2026, 9, 31, 0, 0], expected: 'assets/halloween_room.webp' },
     { date: [2026, 10, 1, 0, 0], expected: 'assets/room_blue.webp' },
-    { date: [2027, 1, 13, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2027, 1, 13, 23, 59], expected: 'assets/lunar_new_year_room.webp' },
     { date: [2027, 1, 14, 12, 0], expected: 'assets/valentines_room.webp' },
     { date: [2027, 1, 15, 0, 0], expected: 'assets/room_blue.webp' },
     { date: [2026, 11, 30, 23, 59], expected: 'assets/room_blue.webp' },
@@ -407,12 +433,18 @@ async function testHolidaySchedule(browser) {
     { date: [2027, 2, 28, 0, 0], expected: 'assets/easter_room.webp' },
     { date: [2028, 3, 16, 23, 59], expected: 'assets/easter_room.webp' },
     { date: [2028, 3, 17, 0, 0], expected: 'assets/room_blue.webp' },
-    { date: [2026, 1, 16, 23, 59], expected: 'assets/room_blue.webp' },
-    { date: [2026, 1, 17, 0, 0], expected: 'assets/lunar_new_year_room.webp' },
-    { date: [2027, 1, 5, 23, 59], expected: 'assets/room_blue.webp' },
-    { date: [2027, 1, 6, 0, 0], expected: 'assets/lunar_new_year_room.webp' },
-    { date: [2030, 1, 2, 23, 59], expected: 'assets/room_blue.webp' },
-    { date: [2030, 1, 3, 12, 0], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2026, 1, 15, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 1, 16, 0, 0], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2026, 1, 24, 23, 59], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2026, 1, 25, 0, 0], expected: 'assets/room_blue.webp' },
+    { date: [2027, 1, 4, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2027, 1, 5, 0, 0], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2027, 1, 13, 23, 59], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2027, 1, 14, 0, 0], expected: 'assets/valentines_room.webp' },
+    { date: [2030, 1, 1, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2030, 1, 2, 0, 0], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2030, 1, 10, 23, 59], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2030, 1, 11, 0, 0], expected: 'assets/room_blue.webp' },
     { date: [2010, 1, 14, 12, 0], expected: 'assets/lunar_new_year_room.webp' },
     { date: [2026, 8, 24, 23, 59], expected: 'assets/room_blue.webp' },
     { date: [2026, 8, 25, 0, 0], expected: 'assets/mid_autumn_room.webp' },
@@ -432,7 +464,7 @@ async function testHolidaySchedule(browser) {
       }));
       assert.equal(art.src, item.expected, 'holiday scene for ' + item.date.join('-'));
       assert.equal(art.loaded, true);
-      assert.equal(await page.locator('#roomSceneSelect').inputValue(), 'auto');
+      assert.equal(await page.locator('#roomSceneSelect').getAttribute('data-value'), 'auto');
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -443,38 +475,58 @@ async function testHolidaySchedule(browser) {
 
 async function testRoomSceneSelect(browser) {
   const cases = [
-    { date: [2025, 11, 25], choice: 'normal', expected: 'assets/room_blue.webp' },
-    { date: [2028, 6, 10], choice: 'birthday', expected: 'assets/birthday_room.webp' },
-    { date: [2026, 10, 3], choice: 'auto', expected: 'assets/birthday_room.webp' },
-    { date: [2026, 6, 10], choice: 'auto', expected: 'assets/room_blue.webp' }
+    {
+      date: [2025, 11, 25], choice: 'normal',
+      expected: 'assets/room_blue.webp', autoAfterReload: 'assets/christmas_room.webp'
+    },
+    {
+      date: [2028, 6, 10], choice: 'birthday',
+      expected: 'assets/birthday_room.webp', autoAfterReload: 'assets/room_blue.webp'
+    },
+    {
+      date: [2026, 10, 3], choice: 'auto',
+      expected: 'assets/birthday_room.webp', autoAfterReload: 'assets/birthday_room.webp'
+    },
+    {
+      date: [2026, 6, 10], choice: 'auto',
+      expected: 'assets/room_blue.webp', autoAfterReload: 'assets/room_blue.webp'
+    }
   ];
   for (const item of cases) {
     const { context, page, errors } = await openPage(browser, { date: item.date });
     try {
       await page.locator('.utility-menu summary').click();
-      await page.locator('#roomSceneSelect').selectOption(item.choice);
+      await chooseScene(page, item.choice);
       await page.waitForFunction(expected => {
         const el = document.querySelector('.room-art');
         return el.getAttribute('src') === expected && el.complete && el.naturalWidth === 1536;
       }, item.expected);
-      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lethe.save.v1')).roomScene), item.choice);
+      assert.equal(await page.locator('#roomSceneSelect').getAttribute('data-value'), item.choice);
+      assert.equal(await page.locator(`.scene-option[data-value="${item.choice}"]`).getAttribute('aria-selected'), 'true');
+      assert.equal(await page.locator('#roomSceneMenu').isHidden(), true);
+      assert.equal(await page.locator('#roomSceneTrigger').getAttribute('aria-expanded'), 'false');
+      const stored = await page.evaluate(() => {
+        const raw = localStorage.getItem('lethe.save.v1');
+        return raw ? JSON.parse(raw).roomScene : null;
+      });
+      assert.equal(stored, null);
 
       await page.reload();
       await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
-      await page.locator('.utility-menu summary').click();
-      const persisted = await page.locator('.room-art').evaluate(el => ({
+      const reset = await page.locator('.room-art').evaluate(el => ({
         src: el.getAttribute('src'),
         loaded: el.complete && el.naturalWidth === 1536
       }));
-      assert.equal(persisted.src, item.expected);
-      assert.equal(persisted.loaded, true);
-      assert.equal(await page.locator('#roomSceneSelect').inputValue(), item.choice);
+      assert.equal(reset.src, item.autoAfterReload);
+      assert.equal(reset.loaded, true);
+      assert.equal(await page.locator('#roomSceneSelect').getAttribute('data-value'), 'auto');
+      assert.equal(await page.locator('#roomSceneValue').textContent(), '自动（按日期）');
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
     }
   }
-  console.log('✓ room scene selector persists manual and automatic choices');
+  console.log('✓ room scene selector works without caching selection');
 }
 
 async function testAllHolidayScenes(browser) {
@@ -493,25 +545,31 @@ async function testAllHolidayScenes(browser) {
   ];
   const { context, page, errors } = await openPage(browser, { date: [2026, 6, 10] });
   try {
-    const options = await page.locator('#roomSceneSelect option').evaluateAll(list => list.map(item => item.value));
+    const options = await page.locator('#roomSceneMenu .scene-option').evaluateAll(list => list.map(item => item.dataset.value));
     assert.deepEqual(options, ['auto'].concat(scenes.map(scene => scene[0])));
     await page.locator('.utility-menu summary').click();
     for (const [value, expected] of scenes) {
-      await page.locator('#roomSceneSelect').selectOption(value);
+      await chooseScene(page, value);
       await page.waitForFunction(src => {
         const el = document.querySelector('.room-art');
         return el.getAttribute('src') === src && el.complete && el.naturalWidth === 1536;
       }, expected);
-      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lethe.save.v1')).roomScene), value);
+      assert.equal(await page.locator('#roomSceneSelect').getAttribute('data-value'), value);
+      const stored = await page.evaluate(() => {
+        const raw = localStorage.getItem('lethe.save.v1');
+        return raw ? JSON.parse(raw).roomScene : null;
+      });
+      assert.equal(stored, null);
     }
     await page.reload();
     await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
-    assert.equal(await page.locator('.room-art').getAttribute('src'), 'assets/anniversary_room.webp');
+    assert.equal(await page.locator('.room-art').getAttribute('src'), 'assets/room_blue.webp');
+    assert.equal(await page.locator('#roomSceneSelect').getAttribute('data-value'), 'auto');
     assert.deepEqual(errors, []);
   } finally {
     await context.close();
   }
-  console.log('✓ all holiday room scenes load and persist');
+  console.log('✓ all holiday room scenes load without caching selection');
 }
 
 (async () => {

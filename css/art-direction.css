@@ -176,23 +176,74 @@ summary::-webkit-details-marker { display: none; }
   font: 600 11px var(--serif-cn); letter-spacing: .14em; color: #9fb4d8;
 }
 .scene-picker > span { flex: none; }
-.scene-picker select {
-  flex: 1; width: 100%; min-width: 0; min-height: 44px; padding: 0 30px 0 12px;
-  appearance: none; -webkit-appearance: none;
+.scene-select { position: relative; flex: 1; min-width: 0; }
+.scene-select-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-height: 44px; padding: 0 11px 0 12px;
   border: 1px solid rgba(176, 206, 255, .26); border-radius: 12px;
-  background-color: rgba(4, 9, 24, .62);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23a9c5ee' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 10px center; background-size: 11px;
+  background: linear-gradient(160deg, rgba(22, 40, 76, .86), rgba(5, 10, 24, .88));
   color: #e8f0ff; font: 600 12px var(--serif-cn); letter-spacing: .05em;
-  cursor: pointer; color-scheme: dark;
-  box-shadow: inset 0 1px rgba(224, 238, 255, .08);
-  transition: border-color .25s, background-color .25s, box-shadow .25s;
+  cursor: pointer; box-shadow: inset 0 1px rgba(224, 238, 255, .08);
+  transition: border-color .25s, background .25s, box-shadow .25s, color .25s;
 }
-.scene-picker select:hover {
-  border-color: rgba(201, 178, 118, .68); background-color: rgba(15, 28, 56, .8);
+.scene-select-trigger > span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.scene-picker select:focus-visible { border-color: rgba(201, 178, 118, .85); }
-.scene-picker select option { background: #0a1429; color: #e8f0ff; }
+.scene-select-trigger svg {
+  flex: none; width: 11px; height: 8px; color: #a9c5ee;
+  transition: transform .25s, color .25s;
+}
+.scene-select-trigger svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.scene-select-trigger:hover,
+.scene-select-trigger[aria-expanded="true"] {
+  border-color: rgba(201, 178, 118, .76);
+  background: linear-gradient(160deg, rgba(34, 58, 108, .92), rgba(8, 15, 36, .94));
+  box-shadow: 0 0 16px rgba(80, 140, 255, .24), inset 0 1px rgba(224, 238, 255, .14);
+}
+.scene-select-trigger[aria-expanded="true"] svg { transform: rotate(180deg); color: #edd9a8; }
+.scene-select-menu {
+  position: absolute; z-index: 40; top: calc(100% + 7px); right: 0; width: 196px;
+  max-height: min(296px, 46vh); overflow: auto; padding: 6px; border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 85% -10%, rgba(201, 178, 118, .2), transparent 48%),
+    linear-gradient(160deg, #162747, #070e20 82%);
+  border: 1px solid rgba(185, 208, 242, .34);
+  box-shadow: 0 16px 36px rgba(2, 6, 18, .62), inset 0 1px rgba(228, 239, 255, .14);
+  transform-origin: right top;
+  animation: scene-menu-in .18s cubic-bezier(.2, .75, .3, 1) both;
+}
+@keyframes scene-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+.scene-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 38px; padding: 7px 10px 7px 12px;
+  border: 0; border-radius: 9px; background: transparent; color: #c9d8f2;
+  font: 500 12px var(--serif-cn); letter-spacing: .06em; text-align: left; cursor: pointer;
+  transition: background .18s, color .18s;
+}
+.scene-option:hover, .scene-option:focus-visible {
+  color: #fff; background: linear-gradient(100deg, rgba(139, 179, 239, .24), rgba(57, 77, 133, .18));
+}
+.scene-option[aria-selected="true"] {
+  color: #f4e9cb;
+  background: linear-gradient(100deg, rgba(201, 178, 118, .17), rgba(57, 77, 133, .22));
+}
+.scene-option[aria-selected="true"]::after {
+  content: '✦'; flex: none; font-size: 10px; color: #e8d5a5; text-shadow: 0 0 8px rgba(232, 213, 165, .6);
+}
+.scene-select-menu::-webkit-scrollbar { width: 6px; }
+.scene-select-menu::-webkit-scrollbar-track { background: #0a1225; border-radius: 9px; margin-block: 6px; }
+.scene-select-menu::-webkit-scrollbar-thumb {
+  background: linear-gradient(#8ca8d3, #435983); border: 1px solid #0a1225; border-radius: 9px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scene-select-menu { scrollbar-width: thin; scrollbar-color: #708bb5 #0a1225; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-select-menu { animation: none; }
+}
 .scene-index { position: fixed; z-index: 31; left: 50%; bottom: calc(10px + 0px); transform: translateX(-50%); }
 .scene-index .pager {
   position: absolute; bottom: 48px; left: 50%; display: grid;
