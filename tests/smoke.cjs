@@ -27,7 +27,9 @@ async function openPage(browser, options = {}) {
   if (options.date) {
     await context.addInitScript(parts => {
       const RealDate = Date;
-      const fixed = new RealDate(parts[0], parts[1], parts[2], 12, 0, 0).getTime();
+      const hour = parts.length > 3 ? parts[3] : 12;
+      const minute = parts.length > 4 ? parts[4] : 0;
+      const fixed = new RealDate(parts[0], parts[1], parts[2], hour, minute, 0).getTime();
       function MockDate(...args) {
         return args.length ? new RealDate(...args) : new RealDate(fixed);
       }
@@ -349,17 +351,22 @@ async function testAccessibility(browser) {
   console.log('✓ keyboard controls, menu focus, touch sizes and reduced motion');
 }
 
-async function testChristmasRoom(browser) {
+async function testRoomScenes(browser) {
   const cases = [
-    { date: [2024, 11, 24], expected: 'assets/christmas_room.webp' },
-    { date: [2025, 11, 25], expected: 'assets/christmas_room.webp' },
-    { date: [2026, 0, 1], expected: 'assets/christmas_room.webp' },
-    { date: [2027, 11, 24], expected: 'assets/christmas_room.webp' },
-    { date: [2028, 11, 25], expected: 'assets/christmas_room.webp' },
-    { date: [2029, 0, 1], expected: 'assets/christmas_room.webp' },
-    { date: [2026, 11, 23], expected: 'assets/room_blue.webp' },
-    { date: [2027, 11, 26], expected: 'assets/room_blue.webp' },
-    { date: [2028, 0, 2], expected: 'assets/room_blue.webp' }
+    { date: [2025, 11, 24, 12, 0], expected: 'assets/christmas_room.webp' },
+    { date: [2026, 11, 25, 23, 59], expected: 'assets/christmas_room.webp' },
+    { date: [2027, 0, 1, 0, 0], expected: 'assets/christmas_room.webp' },
+    { date: [2026, 11, 23, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 11, 26, 0, 0], expected: 'assets/room_blue.webp' },
+    { date: [2028, 0, 2, 0, 0], expected: 'assets/room_blue.webp' },
+    { date: [2025, 10, 1, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2025, 10, 2, 20, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 10, 2, 21, 0], expected: 'assets/birthday_room.webp' },
+    { date: [2027, 10, 3, 0, 0], expected: 'assets/birthday_room.webp' },
+    { date: [2027, 10, 3, 23, 59], expected: 'assets/birthday_room.webp' },
+    { date: [2028, 10, 4, 8, 59], expected: 'assets/birthday_room.webp' },
+    { date: [2029, 10, 4, 9, 0], expected: 'assets/room_blue.webp' },
+    { date: [2026, 10, 5, 0, 0], expected: 'assets/room_blue.webp' }
   ];
   for (const item of cases) {
     const { context, page, errors } = await openPage(browser, { date: item.date });
@@ -370,46 +377,49 @@ async function testChristmasRoom(browser) {
       }));
       assert.equal(art.src, item.expected);
       assert.equal(art.loaded, true);
+      assert.equal(await page.locator('#roomSceneSelect').inputValue(), 'auto');
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
     }
   }
-  console.log('✓ Christmas room background switches by date');
+  console.log('✓ Christmas and birthday room scenes switch by date and time');
 }
 
-async function testChristmasToggle(browser) {
+async function testRoomSceneSelect(browser) {
   const cases = [
-    { date: [2025, 11, 25], expectedAfterToggle: 'assets/room_blue.webp', pressed: false, saved: false },
-    { date: [2028, 6, 10], expectedAfterToggle: 'assets/christmas_room.webp', pressed: true, saved: true }
+    { date: [2025, 11, 25], choice: 'normal', expected: 'assets/room_blue.webp' },
+    { date: [2028, 6, 10], choice: 'birthday', expected: 'assets/birthday_room.webp' },
+    { date: [2026, 10, 3], choice: 'auto', expected: 'assets/birthday_room.webp' },
+    { date: [2026, 6, 10], choice: 'auto', expected: 'assets/room_blue.webp' }
   ];
   for (const item of cases) {
     const { context, page, errors } = await openPage(browser, { date: item.date });
     try {
       await page.locator('.utility-menu summary').click();
-      await page.locator('#btnChristmas').click();
+      await page.locator('#roomSceneSelect').selectOption(item.choice);
       await page.waitForFunction(expected => {
         const el = document.querySelector('.room-art');
         return el.getAttribute('src') === expected && el.complete && el.naturalWidth === 1536;
-      }, item.expectedAfterToggle);
-      assert.equal(await page.locator('#btnChristmas').getAttribute('aria-pressed'), String(item.pressed));
-      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lethe.save.v1')).christmas), item.saved);
+      }, item.expected);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lethe.save.v1')).roomScene), item.choice);
 
       await page.reload();
       await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+      await page.locator('.utility-menu summary').click();
       const persisted = await page.locator('.room-art').evaluate(el => ({
         src: el.getAttribute('src'),
         loaded: el.complete && el.naturalWidth === 1536
       }));
-      assert.equal(persisted.src, item.expectedAfterToggle);
+      assert.equal(persisted.src, item.expected);
       assert.equal(persisted.loaded, true);
-      assert.equal(await page.locator('#btnChristmas').getAttribute('aria-pressed'), String(item.pressed));
+      assert.equal(await page.locator('#roomSceneSelect').inputValue(), item.choice);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
     }
   }
-  console.log('✓ Christmas decoration toggle persists across reloads');
+  console.log('✓ room scene selector persists manual and automatic choices');
 }
 
 (async () => {
@@ -419,8 +429,8 @@ async function testChristmasToggle(browser) {
     await testJourney(browser);
     await testPersistence(browser);
     await testAccessibility(browser);
-    await testChristmasRoom(browser);
-    await testChristmasToggle(browser);
+    await testRoomScenes(browser);
+    await testRoomSceneSelect(browser);
     console.log('All Lethe smoke tests passed.');
   } finally {
     await browser.close();

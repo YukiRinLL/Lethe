@@ -37,22 +37,46 @@
     var day = date.getDate();
     return (month === 11 && (day === 24 || day === 25)) || (month === 0 && day === 1);
   }
-  var christmasPreference = savedData && typeof savedData.christmas === 'boolean'
-    ? savedData.christmas : isChristmasSeason(new Date());
-  var btnChristmas = $('#btnChristmas');
+  function isBirthdaySeason(date) {
+    if (date.getMonth() !== 10) return false;
+    var day = date.getDate();
+    var minutes = date.getHours() * 60 + date.getMinutes();
+    if (day === 2) return minutes >= 21 * 60;
+    if (day === 3) return true;
+    if (day === 4) return minutes < 9 * 60;
+    return false;
+  }
+  var ROOM_SCENES = {
+    normal: 'assets/room_blue.webp',
+    christmas: 'assets/christmas_room.webp',
+    birthday: 'assets/birthday_room.webp'
+  };
+  var ROOM_SCENE_LABELS = { normal: '普通房间', christmas: '圣诞房间', birthday: '生日房间', auto: '自动场景' };
+  var ROOM_SCENE_OPTIONS = ['auto', 'normal', 'christmas', 'birthday'];
+
+  function autoRoomScene(date) {
+    if (isBirthdaySeason(date)) return 'birthday';
+    if (isChristmasSeason(date)) return 'christmas';
+    return 'normal';
+  }
+  var roomScenePreference = savedData && ROOM_SCENE_OPTIONS.indexOf(savedData.roomScene) >= 0
+    ? savedData.roomScene
+    : savedData && typeof savedData.christmas === 'boolean'
+      ? (savedData.christmas ? 'christmas' : 'normal')
+      : 'auto';
+  var roomSceneSelect = $('#roomSceneSelect');
   var roomArt = $('.room-art');
 
-  function setChristmas(next, silent) {
-    christmasPreference = next;
-    roomArt.src = next ? 'assets/christmas_room.webp' : 'assets/room_blue.webp';
-    btnChristmas.classList.toggle('on', next);
-    btnChristmas.setAttribute('aria-pressed', String(next));
+  function setRoomScene(pref, silent) {
+    roomScenePreference = pref;
+    roomArt.src = ROOM_SCENES[pref === 'auto' ? autoRoomScene(new Date()) : pref];
+    roomSceneSelect.value = pref;
     if (!silent) {
       saveState();
-      toast(next ? '圣诞装饰已开启' : '圣诞装饰已关闭');
+      toast('房间场景：' + ROOM_SCENE_LABELS[pref]);
     }
   }
-  setChristmas(christmasPreference, true);
+  setRoomScene(roomScenePreference, true);
 
   /* ---------------- pages metadata (order must match HTML data-scene) ---------------- */
   var PAGES = [
@@ -990,7 +1014,7 @@
       version: 1,
       sound: soundPreference,
       crt: document.body.classList.contains('crt'),
-      christmas: christmasPreference
+      roomScene: roomScenePreference
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(prefs)); } catch (err) {}
     location.reload();
@@ -1017,7 +1041,7 @@
   });
 
   /* =========================================================
-     TOOLS: sound / CRT / Christmas
+     TOOLS: sound / CRT / room scene
      ========================================================= */
   var btnSound = $('#btnSound');
   var btnCrt = $('#btnCrt');
@@ -1029,7 +1053,7 @@
     saveState();
     btnSound.classList.toggle('on', next);
     btnSound.setAttribute('aria-pressed', String(next));
-    btnSound.textContent = next ? '♫' : '♪';
+    btnSound.querySelector('.tool-glyph').textContent = next ? '♫' : '♪';
     if (next) {
       startBgm();
       if (!silent) toast('声音与音乐已开启');
@@ -1052,8 +1076,8 @@
     toast(on ? 'CRT 滤镜已开启' : 'CRT 滤镜已关闭');
   });
 
-  btnChristmas.addEventListener('click', function () {
-    setChristmas(!christmasPreference, false);
+  roomSceneSelect.addEventListener('change', function () {
+    setRoomScene(roomSceneSelect.value, false);
   });
 
   /* =========================================================
@@ -2370,7 +2394,7 @@
       version: 1,
       sound: soundPreference,
       crt: document.body.classList.contains('crt'),
-      christmas: christmasPreference,
+      roomScene: roomScenePreference,
       done: Object.keys(state.done).filter(function (key) { return state.done[key]; }).map(Number),
       clearedGates: Array.from(clearedGates),
       visited: Array.from(roomVisited),

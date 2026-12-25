@@ -38,9 +38,19 @@
         </svg>
       </summary>
       <div class="tools">
-      <button id="btnSound" class="tool" type="button" aria-label="开启或关闭声音与音乐" aria-pressed="false" title="声音与音乐">♪</button>
-      <button id="btnCrt" class="tool" type="button" aria-label="切换 CRT 滤镜" aria-pressed="false" title="CRT 滤镜">▤</button>
-      <button id="btnChristmas" class="tool" type="button" aria-label="切换圣诞装饰" aria-pressed="false" title="圣诞装饰">❄</button>
+      <div class="tool-row">
+      <button id="btnSound" class="tool" type="button" aria-label="开启或关闭声音与音乐" aria-pressed="false" title="声音与音乐"><span class="tool-glyph" aria-hidden="true">♪</span><span class="tool-name">声音</span></button>
+      <button id="btnCrt" class="tool" type="button" aria-label="切换 CRT 滤镜" aria-pressed="false" title="CRT 滤镜"><span class="tool-glyph" aria-hidden="true">▤</span><span class="tool-name">CRT</span></button>
+      </div>
+      <label class="scene-picker">
+      <span>场景</span>
+      <select id="roomSceneSelect" aria-label="房间场景">
+        <option value="auto">自动（按日期）</option>
+        <option value="normal">普通房间</option>
+        <option value="christmas">圣诞房间</option>
+        <option value="birthday">生日房间</option>
+      </select>
+      </label>
       </div>
     </details>
   </header>
