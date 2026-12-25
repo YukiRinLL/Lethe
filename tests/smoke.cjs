@@ -24,6 +24,20 @@ async function openPage(browser, options = {}) {
     reducedMotion: options.reducedMotion || 'no-preference',
     hasTouch: !!options.hasTouch
   });
+  if (options.date) {
+    await context.addInitScript(parts => {
+      const RealDate = Date;
+      const fixed = new RealDate(parts[0], parts[1], parts[2], 12, 0, 0).getTime();
+      function MockDate(...args) {
+        return args.length ? new RealDate(...args) : new RealDate(fixed);
+      }
+      MockDate.prototype = RealDate.prototype;
+      MockDate.now = () => fixed;
+      MockDate.parse = RealDate.parse;
+      MockDate.UTC = RealDate.UTC;
+      window.Date = MockDate;
+    }, options.date);
+  }
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push('ERR ' + error.message));
@@ -335,6 +349,31 @@ async function testAccessibility(browser) {
   console.log('✓ keyboard controls, menu focus, touch sizes and reduced motion');
 }
 
+async function testChristmasRoom(browser) {
+  const cases = [
+    { date: [2026, 11, 20], expected: 'assets/christmas_room.webp' },
+    { date: [2026, 11, 25], expected: 'assets/christmas_room.webp' },
+    { date: [2027, 0, 6], expected: 'assets/christmas_room.webp' },
+    { date: [2026, 11, 19], expected: 'assets/room_blue.webp' },
+    { date: [2027, 0, 7], expected: 'assets/room_blue.webp' }
+  ];
+  for (const item of cases) {
+    const { context, page, errors } = await openPage(browser, { date: item.date });
+    try {
+      const art = await page.locator('.room-art').evaluate(el => ({
+        src: el.getAttribute('src'),
+        loaded: el.complete && el.naturalWidth === 1536
+      }));
+      assert.equal(art.src, item.expected);
+      assert.equal(art.loaded, true);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('✓ Christmas room background switches by date');
+}
+
 (async () => {
   const browser = await launch();
   try {
@@ -342,6 +381,7 @@ async function testAccessibility(browser) {
     await testJourney(browser);
     await testPersistence(browser);
     await testAccessibility(browser);
+    await testChristmasRoom(browser);
     console.log('All Lethe smoke tests passed.');
   } finally {
     await browser.close();

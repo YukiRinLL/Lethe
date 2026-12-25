@@ -32,6 +32,13 @@
     if (!savedData || savedData.version !== 1) savedData = null;
   } catch (e) { savedData = null; }
 
+  function isChristmasSeason(date) {
+    var month = date.getMonth();
+    var day = date.getDate();
+    return (month === 11 && day >= 20) || (month === 0 && day <= 6);
+  }
+  if (isChristmasSeason(new Date())) $('.room-art').src = 'assets/christmas_room.webp';
+
   /* ---------------- pages metadata (order must match HTML data-scene) ---------------- */
   var PAGES = [
     { type: 'hero', label: '✦', aria: '回到开场' },
