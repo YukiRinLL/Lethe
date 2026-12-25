@@ -37,7 +37,22 @@
     var day = date.getDate();
     return (month === 11 && day >= 20) || (month === 0 && day <= 6);
   }
-  if (isChristmasSeason(new Date())) $('.room-art').src = 'assets/christmas_room.webp';
+  var christmasPreference = savedData && typeof savedData.christmas === 'boolean'
+    ? savedData.christmas : isChristmasSeason(new Date());
+  var btnChristmas = $('#btnChristmas');
+  var roomArt = $('.room-art');
+
+  function setChristmas(next, silent) {
+    christmasPreference = next;
+    roomArt.src = next ? 'assets/christmas_room.webp' : 'assets/room_blue.webp';
+    btnChristmas.classList.toggle('on', next);
+    btnChristmas.setAttribute('aria-pressed', String(next));
+    if (!silent) {
+      saveState();
+      toast(next ? '圣诞装饰已开启' : '圣诞装饰已关闭');
+    }
+  }
+  setChristmas(christmasPreference, true);
 
   /* ---------------- pages metadata (order must match HTML data-scene) ---------------- */
   var PAGES = [
@@ -974,7 +989,8 @@
     var prefs = {
       version: 1,
       sound: soundPreference,
-      crt: document.body.classList.contains('crt')
+      crt: document.body.classList.contains('crt'),
+      christmas: christmasPreference
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(prefs)); } catch (err) {}
     location.reload();
@@ -1001,7 +1017,7 @@
   });
 
   /* =========================================================
-     TOOLS: sound / CRT
+     TOOLS: sound / CRT / Christmas
      ========================================================= */
   var btnSound = $('#btnSound');
   var btnCrt = $('#btnCrt');
@@ -1034,6 +1050,10 @@
     btnCrt.setAttribute('aria-pressed', String(on));
     saveState();
     toast(on ? 'CRT 滤镜已开启' : 'CRT 滤镜已关闭');
+  });
+
+  btnChristmas.addEventListener('click', function () {
+    setChristmas(!christmasPreference, false);
   });
 
   /* =========================================================
@@ -2350,6 +2370,7 @@
       version: 1,
       sound: soundPreference,
       crt: document.body.classList.contains('crt'),
+      christmas: christmasPreference,
       done: Object.keys(state.done).filter(function (key) { return state.done[key]; }).map(Number),
       clearedGates: Array.from(clearedGates),
       visited: Array.from(roomVisited),

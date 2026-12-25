@@ -374,6 +374,40 @@ async function testChristmasRoom(browser) {
   console.log('✓ Christmas room background switches by date');
 }
 
+async function testChristmasToggle(browser) {
+  const cases = [
+    { date: [2026, 11, 25], expectedAfterToggle: 'assets/room_blue.webp', pressed: false, saved: false },
+    { date: [2026, 6, 10], expectedAfterToggle: 'assets/christmas_room.webp', pressed: true, saved: true }
+  ];
+  for (const item of cases) {
+    const { context, page, errors } = await openPage(browser, { date: item.date });
+    try {
+      await page.locator('.utility-menu summary').click();
+      await page.locator('#btnChristmas').click();
+      await page.waitForFunction(expected => {
+        const el = document.querySelector('.room-art');
+        return el.getAttribute('src') === expected && el.complete && el.naturalWidth === 1536;
+      }, item.expectedAfterToggle);
+      assert.equal(await page.locator('#btnChristmas').getAttribute('aria-pressed'), String(item.pressed));
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lethe.save.v1')).christmas), item.saved);
+
+      await page.reload();
+      await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+      const persisted = await page.locator('.room-art').evaluate(el => ({
+        src: el.getAttribute('src'),
+        loaded: el.complete && el.naturalWidth === 1536
+      }));
+      assert.equal(persisted.src, item.expectedAfterToggle);
+      assert.equal(persisted.loaded, true);
+      assert.equal(await page.locator('#btnChristmas').getAttribute('aria-pressed'), String(item.pressed));
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('✓ Christmas decoration toggle persists across reloads');
+}
+
 (async () => {
   const browser = await launch();
   try {
@@ -382,6 +416,7 @@ async function testChristmasRoom(browser) {
     await testPersistence(browser);
     await testAccessibility(browser);
     await testChristmasRoom(browser);
+    await testChristmasToggle(browser);
     console.log('All Lethe smoke tests passed.');
   } finally {
     await browser.close();
