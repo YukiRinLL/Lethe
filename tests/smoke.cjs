@@ -351,12 +351,15 @@ async function testAccessibility(browser) {
 
 async function testChristmasRoom(browser) {
   const cases = [
-    { date: [2026, 11, 24], expected: 'assets/christmas_room.webp' },
-    { date: [2026, 11, 25], expected: 'assets/christmas_room.webp' },
-    { date: [2027, 0, 1], expected: 'assets/christmas_room.webp' },
+    { date: [2024, 11, 24], expected: 'assets/christmas_room.webp' },
+    { date: [2025, 11, 25], expected: 'assets/christmas_room.webp' },
+    { date: [2026, 0, 1], expected: 'assets/christmas_room.webp' },
+    { date: [2027, 11, 24], expected: 'assets/christmas_room.webp' },
+    { date: [2028, 11, 25], expected: 'assets/christmas_room.webp' },
+    { date: [2029, 0, 1], expected: 'assets/christmas_room.webp' },
     { date: [2026, 11, 23], expected: 'assets/room_blue.webp' },
-    { date: [2026, 11, 26], expected: 'assets/room_blue.webp' },
-    { date: [2027, 0, 2], expected: 'assets/room_blue.webp' }
+    { date: [2027, 11, 26], expected: 'assets/room_blue.webp' },
+    { date: [2028, 0, 2], expected: 'assets/room_blue.webp' }
   ];
   for (const item of cases) {
     const { context, page, errors } = await openPage(browser, { date: item.date });
@@ -377,8 +380,8 @@ async function testChristmasRoom(browser) {
 
 async function testChristmasToggle(browser) {
   const cases = [
-    { date: [2026, 11, 25], expectedAfterToggle: 'assets/room_blue.webp', pressed: false, saved: false },
-    { date: [2026, 6, 10], expectedAfterToggle: 'assets/christmas_room.webp', pressed: true, saved: true }
+    { date: [2025, 11, 25], expectedAfterToggle: 'assets/room_blue.webp', pressed: false, saved: false },
+    { date: [2028, 6, 10], expectedAfterToggle: 'assets/christmas_room.webp', pressed: true, saved: true }
   ];
   for (const item of cases) {
     const { context, page, errors } = await openPage(browser, { date: item.date });
