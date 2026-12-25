@@ -351,11 +351,12 @@ async function testAccessibility(browser) {
 
 async function testChristmasRoom(browser) {
   const cases = [
-    { date: [2026, 11, 20], expected: 'assets/christmas_room.webp' },
+    { date: [2026, 11, 24], expected: 'assets/christmas_room.webp' },
     { date: [2026, 11, 25], expected: 'assets/christmas_room.webp' },
-    { date: [2027, 0, 6], expected: 'assets/christmas_room.webp' },
-    { date: [2026, 11, 19], expected: 'assets/room_blue.webp' },
-    { date: [2027, 0, 7], expected: 'assets/room_blue.webp' }
+    { date: [2027, 0, 1], expected: 'assets/christmas_room.webp' },
+    { date: [2026, 11, 23], expected: 'assets/room_blue.webp' },
+    { date: [2026, 11, 26], expected: 'assets/room_blue.webp' },
+    { date: [2027, 0, 2], expected: 'assets/room_blue.webp' }
   ];
   for (const item of cases) {
     const { context, page, errors } = await openPage(browser, { date: item.date });

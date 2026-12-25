@@ -35,7 +35,7 @@
   function isChristmasSeason(date) {
     var month = date.getMonth();
     var day = date.getDate();
-    return (month === 11 && day >= 20) || (month === 0 && day <= 6);
+    return (month === 11 && (day === 24 || day === 25)) || (month === 0 && day === 1);
   }
   var christmasPreference = savedData && typeof savedData.christmas === 'boolean'
     ? savedData.christmas : isChristmasSeason(new Date());
