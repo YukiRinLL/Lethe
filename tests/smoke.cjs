@@ -355,7 +355,7 @@ async function testRoomScenes(browser) {
   const cases = [
     { date: [2025, 11, 24, 12, 0], expected: 'assets/christmas_room.webp' },
     { date: [2026, 11, 25, 23, 59], expected: 'assets/christmas_room.webp' },
-    { date: [2027, 0, 1, 0, 0], expected: 'assets/christmas_room.webp' },
+    { date: [2027, 0, 1, 0, 0], expected: 'assets/new_year_eve_room.webp' },
     { date: [2026, 11, 23, 23, 59], expected: 'assets/room_blue.webp' },
     { date: [2026, 11, 26, 0, 0], expected: 'assets/room_blue.webp' },
     { date: [2028, 0, 2, 0, 0], expected: 'assets/room_blue.webp' },
@@ -396,6 +396,9 @@ async function testHolidaySchedule(browser) {
     { date: [2027, 1, 15, 0, 0], expected: 'assets/room_blue.webp' },
     { date: [2026, 11, 30, 23, 59], expected: 'assets/room_blue.webp' },
     { date: [2026, 11, 31, 12, 0], expected: 'assets/new_year_eve_room.webp' },
+    { date: [2027, 0, 1, 0, 0], expected: 'assets/new_year_eve_room.webp' },
+    { date: [2027, 0, 1, 23, 59], expected: 'assets/new_year_eve_room.webp' },
+    { date: [2027, 0, 2, 0, 0], expected: 'assets/room_blue.webp' },
     { date: [2026, 11, 16, 23, 59], expected: 'assets/room_blue.webp' },
     { date: [2026, 11, 17, 0, 0], expected: 'assets/anniversary_room.webp' },
     { date: [2026, 11, 18, 0, 0], expected: 'assets/room_blue.webp' },

@@ -35,7 +35,7 @@
   function isChristmasSeason(date) {
     var month = date.getMonth();
     var day = date.getDate();
-    return (month === 11 && (day === 24 || day === 25)) || (month === 0 && day === 1);
+    return month === 11 && (day === 24 || day === 25);
   }
   function isBirthdaySeason(date) {
     if (date.getMonth() !== 10) return false;
@@ -189,7 +189,7 @@
     if (month === lunar.qixi[0] && day === lunar.qixi[1]) return 'qixi';
     if (month === 1 && day === 14) return 'valentines';
     if (month === 9 && day === 31) return 'halloween';
-    if (month === 11 && day === 31) return 'new_year_eve';
+    if ((month === 11 && day === 31) || (month === 0 && day === 1)) return 'new_year_eve';
     if (isEaster(date)) return 'easter';
     if (month === 11 && day === 17) return 'anniversary';
     return 'normal';
