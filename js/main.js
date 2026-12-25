@@ -75,9 +75,123 @@
   };
   var ROOM_SCENE_OPTIONS = ['auto'].concat(Object.keys(ROOM_SCENES));
 
+  var LUNAR_CACHE = {};
+  function radians(deg) {
+    return (((deg % 360) + 360) % 360) * Math.PI / 180;
+  }
+  function deltaT(year) {
+    var t;
+    if (year < 2005) {
+      t = year - 2000;
+      return 63.86 + 0.3345 * t - 0.060374 * t * t + 0.0017275 * t * t * t +
+        0.000651814 * t * t * t * t + 0.00002373599 * t * t * t * t * t;
+    }
+    if (year < 2050) {
+      t = year - 2000;
+      return 62.92 + 0.32217 * t + 0.005589 * t * t;
+    }
+    return -20 + 32 * Math.pow((year - 1820) / 100, 2) - 0.5628 * (2150 - year);
+  }
+  function beijingDay(jdUTC) {
+    return Math.floor(jdUTC + 8 / 24 - 2440587.5);
+  }
+  function newMoonDay(k) {
+    var T = k / 1236.85, T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+    var jde = 2451550.09765 + 29.530588853 * k + 0.0001337 * T2 - 0.000000150 * T3 + 0.00000000073 * T4;
+    var E = 1 - 0.002516 * T - 0.0000074 * T2;
+    var M = radians(2.5534 + 29.10535670 * k - 0.0000014 * T2 - 0.00000011 * T3);
+    var Mp = radians(201.5643 + 385.81693528 * k + 0.0107582 * T2 + 0.00001238 * T3 - 0.000000058 * T4);
+    var F = radians(160.7108 + 390.67050284 * k - 0.0016118 * T2 - 0.00000227 * T3 + 0.000000011 * T4);
+    var Om = radians(124.7746 - 1.56375588 * k + 0.0020672 * T2 + 0.00000215 * T3);
+    var c = -0.40720 * Math.sin(Mp) + 0.17241 * E * Math.sin(M) + 0.01608 * Math.sin(2 * Mp) +
+      0.01039 * Math.sin(2 * F) + 0.00739 * E * Math.sin(Mp - M) - 0.00514 * E * Math.sin(Mp + M) +
+      0.00208 * E * E * Math.sin(2 * M) - 0.00111 * Math.sin(Mp - 2 * F) - 0.00057 * Math.sin(Mp + 2 * F) +
+      0.00056 * E * Math.sin(2 * Mp + M) - 0.00042 * Math.sin(3 * Mp) + 0.00042 * E * Math.sin(M + 2 * F) +
+      0.00038 * E * Math.sin(M - 2 * F) - 0.00024 * E * Math.sin(2 * Mp - M) - 0.00017 * Math.sin(Om) -
+      0.00007 * Math.sin(Mp + 2 * M) + 0.00004 * Math.sin(2 * Mp - 2 * F) + 0.00004 * Math.sin(3 * M) +
+      0.00003 * Math.sin(Mp + M - 2 * F) + 0.00003 * Math.sin(2 * Mp + 2 * F) -
+      0.00003 * Math.sin(Mp + M + 2 * F) + 0.00003 * Math.sin(Mp - M + 2 * F) -
+      0.00002 * Math.sin(Mp - M - 2 * F) - 0.00002 * Math.sin(3 * Mp + M) + 0.00002 * Math.sin(4 * Mp);
+    var corrected = jde + c;
+    var year = Math.floor(2000 + (corrected - 2451545.0) / 365.2422);
+    return beijingDay(corrected - deltaT(year) / 86400);
+  }
+  function solarLongitude(jde) {
+    var T = (jde - 2451545.0) / 36525, T2 = T * T;
+    var L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T2;
+    var M = radians(357.52911 + 35999.05029 * T - 0.0001537 * T2);
+    var C = (1.914602 - 0.004817 * T - 0.000014 * T2) * Math.sin(M) +
+      (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+    var omega = radians(125.04 - 1934.136 * T);
+    return (L0 + C - 0.00569 - 0.00478 * Math.sin(omega) + 360) % 360;
+  }
+  function solarTermDay(year, target, month, day) {
+    var center = Date.UTC(year, month - 1, day) / 86400000 + 2440587.5;
+    var lo = center - 10, hi = center + 10;
+    function diff(jd) {
+      return ((((solarLongitude(jd) - target + 180) % 360) + 360) % 360) - 180;
+    }
+    var a = lo, b = hi, prev = diff(lo);
+    for (var i = 1; i <= 200; i++) {
+      var x = lo + (hi - lo) * i / 200;
+      var cur = diff(x);
+      if (prev <= 0 && cur >= 0) { a = x - (hi - lo) / 200; b = x; break; }
+      prev = cur;
+    }
+    for (var n = 0; n < 60; n++) {
+      var mid = (a + b) / 2;
+      if (diff(mid) < 0) a = mid; else b = mid;
+    }
+    return beijingDay((a + b) / 2 - deltaT(year) / 86400);
+  }
+  function lunarMonthDay(dayNumber) {
+    var d = new Date(dayNumber * 86400000);
+    return [d.getUTCMonth(), d.getUTCDate()];
+  }
+  function lunarFestivalDay(year, target, offset, month, day) {
+    var termDay = solarTermDay(year, target, month, day);
+    var k = Math.round((termDay + 2440587.5 - 8 / 24 - 2451550.09765) / 29.530588853);
+    while (newMoonDay(k) > termDay) k--;
+    while (newMoonDay(k + 1) <= termDay) k++;
+    return lunarMonthDay(newMoonDay(k) + offset);
+  }
+  function lunarFestivals(year) {
+    if (LUNAR_CACHE[year]) return LUNAR_CACHE[year];
+    var festivals = {
+      cny: lunarFestivalDay(year, 330, 0, 2, 19),
+      mid: lunarFestivalDay(year, 180, 14, 9, 23),
+      qixi: lunarFestivalDay(year, 150, 6, 8, 23)
+    };
+    LUNAR_CACHE[year] = festivals;
+    return festivals;
+  }
+  function easterSunday(year) {
+    var a = year % 19, b = Math.floor(year / 100), c = year % 100;
+    var d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+    var g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+    var m = Math.floor((a + 11 * h + 22 * l) / 451);
+    var month = Math.floor((h + l - 7 * m + 114) / 31);
+    var day = ((h + l - 7 * m + 114) % 31) + 1;
+    return { month: month - 1, day: day };
+  }
+  function isEaster(date) {
+    var easter = easterSunday(date.getFullYear());
+    return date.getMonth() === easter.month && date.getDate() === easter.day;
+  }
   function autoRoomScene(date) {
     if (isBirthdaySeason(date)) return 'birthday';
     if (isChristmasSeason(date)) return 'christmas';
+    var lunar = lunarFestivals(date.getFullYear());
+    var month = date.getMonth(), day = date.getDate();
+    if (month === lunar.cny[0] && day === lunar.cny[1]) return 'lunar_new_year';
+    if (month === lunar.mid[0] && day === lunar.mid[1]) return 'mid_autumn';
+    if (month === lunar.qixi[0] && day === lunar.qixi[1]) return 'qixi';
+    if (month === 1 && day === 14) return 'valentines';
+    if (month === 9 && day === 31) return 'halloween';
+    if (month === 11 && day === 31) return 'new_year_eve';
+    if (isEaster(date)) return 'easter';
+    if (month === 11 && day === 17) return 'anniversary';
     return 'normal';
   }
   var roomScenePreference = savedData && ROOM_SCENE_OPTIONS.indexOf(savedData.roomScene) >= 0

@@ -386,6 +386,58 @@ async function testRoomScenes(browser) {
   console.log('✓ Christmas and birthday room scenes switch by date and time');
 }
 
+async function testHolidaySchedule(browser) {
+  const cases = [
+    { date: [2026, 9, 30, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 9, 31, 0, 0], expected: 'assets/halloween_room.webp' },
+    { date: [2026, 10, 1, 0, 0], expected: 'assets/room_blue.webp' },
+    { date: [2027, 1, 13, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2027, 1, 14, 12, 0], expected: 'assets/valentines_room.webp' },
+    { date: [2027, 1, 15, 0, 0], expected: 'assets/room_blue.webp' },
+    { date: [2026, 11, 30, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 11, 31, 12, 0], expected: 'assets/new_year_eve_room.webp' },
+    { date: [2026, 11, 16, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 11, 17, 0, 0], expected: 'assets/anniversary_room.webp' },
+    { date: [2026, 11, 18, 0, 0], expected: 'assets/room_blue.webp' },
+    { date: [2026, 3, 4, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 3, 5, 12, 0], expected: 'assets/easter_room.webp' },
+    { date: [2027, 2, 28, 0, 0], expected: 'assets/easter_room.webp' },
+    { date: [2028, 3, 16, 23, 59], expected: 'assets/easter_room.webp' },
+    { date: [2028, 3, 17, 0, 0], expected: 'assets/room_blue.webp' },
+    { date: [2026, 1, 16, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 1, 17, 0, 0], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2027, 1, 5, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2027, 1, 6, 0, 0], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2030, 1, 2, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2030, 1, 3, 12, 0], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2010, 1, 14, 12, 0], expected: 'assets/lunar_new_year_room.webp' },
+    { date: [2026, 8, 24, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 8, 25, 0, 0], expected: 'assets/mid_autumn_room.webp' },
+    { date: [2025, 9, 6, 12, 0], expected: 'assets/mid_autumn_room.webp' },
+    { date: [2026, 7, 18, 23, 59], expected: 'assets/room_blue.webp' },
+    { date: [2026, 7, 19, 0, 0], expected: 'assets/qixi_room.webp' },
+    { date: [2025, 7, 29, 23, 59], expected: 'assets/qixi_room.webp' },
+    { date: [2025, 6, 25, 12, 0], expected: 'assets/room_blue.webp' },
+    { date: [2026, 11, 19, 12, 0], expected: 'assets/room_blue.webp' }
+  ];
+  for (const item of cases) {
+    const { context, page, errors } = await openPage(browser, { date: item.date });
+    try {
+      const art = await page.locator('.room-art').evaluate(el => ({
+        src: el.getAttribute('src'),
+        loaded: el.complete && el.naturalWidth === 1536
+      }));
+      assert.equal(art.src, item.expected, 'holiday scene for ' + item.date.join('-'));
+      assert.equal(art.loaded, true);
+      assert.equal(await page.locator('#roomSceneSelect').inputValue(), 'auto');
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('✓ all holiday auto schedules, lunar dates, Easter and priorities');
+}
+
 async function testRoomSceneSelect(browser) {
   const cases = [
     { date: [2025, 11, 25], choice: 'normal', expected: 'assets/room_blue.webp' },
@@ -467,6 +519,7 @@ async function testAllHolidayScenes(browser) {
     await testPersistence(browser);
     await testAccessibility(browser);
     await testRoomScenes(browser);
+    await testHolidaySchedule(browser);
     await testRoomSceneSelect(browser);
     await testAllHolidayScenes(browser);
     console.log('All Lethe smoke tests passed.');
