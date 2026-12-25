@@ -3026,6 +3026,48 @@
   layoutScene5();
   FX.setScene(0);
 
+  var backgroundPreloads = [];
+  function preloadBackgroundAssets() {
+    if (document.documentElement.dataset.backgroundPreload) return;
+    document.documentElement.dataset.backgroundPreload = 'loading';
+    var currentRoom = roomArt.getAttribute('src');
+    var sources = [];
+    Object.keys(ROOM_SCENES).forEach(function (key) {
+      var src = ROOM_SCENES[key];
+      if (src !== currentRoom && sources.indexOf(src) < 0) sources.push(src);
+    });
+    ['assets/cutouts/star.webp'].forEach(function (src) {
+      if (sources.indexOf(src) < 0) sources.push(src);
+    });
+    var next = 0, pending = 0, maxPending = 2;
+    function load(src) {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.decoding = 'async';
+        if ('fetchPriority' in img) img.fetchPriority = 'low';
+        img.onload = img.onerror = function () {
+          backgroundPreloads.push(img);
+          if (img.decode) img.decode().then(resolve, resolve);
+          else resolve();
+        };
+        img.src = src;
+      });
+    }
+    function pump() {
+      while (pending < maxPending && next < sources.length) {
+        pending++;
+        load(sources[next++]).then(function () {
+          pending--;
+          pump();
+        });
+      }
+      if (next >= sources.length && pending === 0) {
+        document.documentElement.dataset.backgroundPreload = 'done';
+      }
+    }
+    pump();
+  }
+
   function prepareExperience() {
     var heroLoading = $('#heroLoading');
     var status = $('#preludeStatus');
@@ -3089,6 +3131,7 @@
       heroLoading.hidden = true;
       $('#experience').removeAttribute('inert');
       document.body.classList.remove('is-loading');
+      setTimeout(preloadBackgroundAssets, 250);
     }, function () { fail('部分资源未能加载，请重试。'); });
   }
 

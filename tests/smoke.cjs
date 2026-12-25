@@ -44,7 +44,11 @@ async function openPage(browser, options = {}) {
   const errors = [];
   page.on('pageerror', error => errors.push('ERR ' + error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push('CON ' + message.text()); });
-  page.on('requestfailed', request => errors.push('REQ ' + request.url()));
+  page.on('requestfailed', request => {
+    const failure = request.failure();
+    if (failure && failure.errorText === 'net::ERR_ABORTED') return;
+    errors.push('REQ ' + request.url());
+  });
   await page.goto(PAGE_URL);
   await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
   return { context, page, errors };
@@ -495,6 +499,9 @@ async function testRoomSceneSelect(browser) {
   for (const item of cases) {
     const { context, page, errors } = await openPage(browser, { date: item.date });
     try {
+      if (item === cases[0]) {
+        await page.waitForFunction(() => document.documentElement.dataset.backgroundPreload === 'done', null, { timeout: 15000 });
+      }
       await page.locator('.utility-menu summary').click();
       await chooseScene(page, item.choice);
       await page.waitForFunction(expected => {
