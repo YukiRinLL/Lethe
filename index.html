@@ -529,6 +529,7 @@
             <div class="room-map" id="roomMap">
               <img class="room-art" src="assets/room_blue.webp" alt="像素房间，摆放着塔罗桌、电视、功能机和标本" draggable="false">
               <img class="room-bed-sleep" id="roomBedSleep" src="assets/character_sleeping_bed_blue.webp" alt="" draggable="false" hidden>
+              <img class="room-bed-sleep room-yuki-bed" id="roomYukiBedSleep" src="assets/character_sleeping_bed_yuki.webp" alt="" draggable="false" hidden>
               <svg class="room-outlines" viewBox="0 0 1536 1024" aria-hidden="true"></svg>
               <button class="room-folded-note" id="roomFoldedNote" type="button" aria-label="拾起地上的折页" hidden>
                 <img decoding="async" src="assets/folded_note.webp" alt="" draggable="false">
@@ -536,6 +537,10 @@
               <div class="room-character" id="roomCharacter" aria-hidden="true">
                 <img id="roomSprite" alt="" draggable="false">
                 <span class="room-think-bubble"><i></i><i></i><i></i><span class="room-emote-icon" id="roomEmoteIcon" aria-hidden="true"></span></span>
+              </div>
+              <div class="room-character room-yuki" id="roomYuki" aria-hidden="true" hidden>
+                <img id="roomYukiSprite" alt="" draggable="false">
+                <span class="room-yuki-bubble" id="roomYukiBubble"><span id="roomYukiText"></span></span>
               </div>
             </div>
             <div class="room-sleep-shade" aria-hidden="true"></div>
@@ -563,6 +568,9 @@
                 <li><button type="button" class="room-action" data-room-action="waving" aria-label="挥手" title="挥手"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5V6.8a1.1 1.1 0 0 1 2.2 0v4.6M10.2 6.2a1.1 1.1 0 0 1 2.2 0v5M12.4 6.7a1.1 1.1 0 0 1 2.2 0v5.3M14.6 8a1.1 1.1 0 0 1 2.2 0v5.6c0 3.1-2 5.4-5.2 5.4-2.5 0-4-1.2-5.2-3.1l-2-3.2c-.7-1.1.6-2.3 1.7-1.4L8 13.2"/></svg></button></li>
               </ul>
             </div>
+            <button type="button" class="room-friend-toggle" id="roomFriendToggle" aria-pressed="false" aria-label="好友" title="好友">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.8" cy="8.6" r="3"/><path d="M2.8 19c.5-3.1 2.8-4.8 6-4.8s5.5 1.7 6 4.8"/><path d="M17.4 10.3c1.2-1.3 3.4-.6 3.4 1.1 0 1.7-3.4 3.7-3.4 3.7s-3.4-2-3.4-3.7c0-1.7 2.2-2.4 3.4-1.1Z"/></svg>
+            </button>
           </div>
         </div>
       </div>

@@ -1034,6 +1034,7 @@
       hideRoomDetail();
       updateRoomGuide();
       paintCharacter(roomAction ? roomAction.frame : 0);
+      resumeYuki();
     } else if (n !== 0) {
       var firstVisit = !roomVisited.has(n);
       roomVisited.add(n);
@@ -1079,6 +1080,7 @@
     if (state.scene === 3) clearFlutter();
     if (state.scene === ROOM) {
       stopRoomWalk();
+      pauseYuki();
       hideRoomDetail();
       resetRoomSleep();
       clearTimeout(roomNoteTimer);
@@ -2133,6 +2135,351 @@
     roomEmoteIcons[button.dataset.roomAction] = icon ? icon.innerHTML : '';
   });
 
+  var roomFriendToggle = $('#roomFriendToggle');
+  var roomYuki = $('#roomYuki');
+  var roomYukiSprite = $('#roomYukiSprite');
+  var roomYukiBubble = $('#roomYukiBubble');
+  var roomYukiText = $('#roomYukiText');
+  var roomYukiBedSleep = $('#roomYukiBedSleep');
+  var yukiEnabled = false, yukiSleeping = false;
+  var yukiX = .68, yukiY = .72, yukiFacing = 'front', yukiFlip = 1;
+  var yukiTarget = null, yukiRaf = 0, yukiLast = 0, yukiStride = 0, yukiActionFrame = 0;
+  var yukiScheduleTimer = 0, yukiActionTimer = 0, yukiSayTimer = 0, yukiSleepTimer = 0;
+  var yukiAffectionIndex = 0;
+  var yukiAnchors = {
+    front: [[30.0, 39], [26.0, 38], [22.0, 38], [18.0, 39], [30.0, 38], [27.5, 38],
+      [22.0, 38], [18.0, 38], [30.5, 39], [28.5, 39], [24.5, 39], [19.5, 39]],
+    side_right: [[25.5, 39], [25.0, 39], [25.0, 39], [24.0, 38], [25.0, 38], [26.5, 39],
+      [24.5, 39], [25.0, 39], [27.5, 39], [26.0, 39], [26.0, 39], [25.0, 39]],
+    back: [[30.0, 39], [25.5, 39], [21.0, 39], [17.0, 38], [30.0, 38], [28.0, 38],
+      [21.0, 38], [17.0, 38], [31.5, 38], [25.0, 38], [22.0, 38], [19.5, 38]]
+  };
+  var yukiFrames = {};
+  ['front', 'side_right', 'back'].forEach(function (direction) {
+    yukiFrames[direction] = roomFrameNames.map(function (frame) {
+      var img = new Image();
+      img.src = 'assets/pixel_character_yuki_three_directions/original_48x43/' + direction + '/' + frame + '.png';
+      return img;
+    });
+  });
+  var yukiActions = { talking: 5, smile: 6, happy: 7, angry: 8, surprised: 9, sleeping: 10, waving: 11 };
+  var yukiAffection = [
+    { frame: 'happy', text: '「言酱超可爱！」' },
+    { frame: 'smile', text: '「摸摸头～」' },
+    { frame: 'waving', text: '「YesYes」' },
+    { frame: 'talking', text: '「^ ^」' },
+    { frame: 'happy', text: '「最喜欢言酱了！」' }
+  ];
+  var yukiEmotes = [
+    { frame: 'smile', text: '「Happy~」' },
+    { frame: 'happy', text: '「呱唧呱唧」' },
+    { frame: 'talking', text: '「言酱来一起玩FF14吗？」' },
+    { frame: 'surprised', text: '「咦？」' },
+    { frame: 'waving', text: '「Hello哇！」' },
+    { frame: 'smile', text: '「好悠闲哇~」' }
+  ];
+
+  function updateRoomDepth() {
+    if (!yukiEnabled) {
+      roomCharacter.style.zIndex = '3';
+      roomYuki.style.zIndex = '3';
+      roomYukiBedSleep.style.zIndex = '2';
+      return;
+    }
+    if (yukiSleeping) {
+      var bedY = .62;
+      roomCharacter.style.zIndex = roomY > bedY ? '4' : '3';
+      roomYukiBedSleep.style.zIndex = roomY > bedY ? '3' : '4';
+      roomYuki.style.zIndex = '3';
+      return;
+    }
+    roomYukiBedSleep.style.zIndex = '2';
+    if (yukiY >= roomY) {
+      roomYuki.style.zIndex = '4';
+      roomCharacter.style.zIndex = '3';
+    } else {
+      roomYuki.style.zIndex = '3';
+      roomCharacter.style.zIndex = '4';
+    }
+  }
+
+  function sayYuki(text, duration) {
+    roomYukiText.textContent = text;
+    roomYukiBubble.classList.add('show');
+    clearTimeout(yukiSayTimer);
+    yukiSayTimer = setTimeout(function () {
+      yukiSayTimer = 0;
+      roomYukiBubble.classList.remove('show');
+    }, duration || 2400);
+  }
+
+  function paintYuki(frame) {
+    if (!roomMapW) {
+      roomMapW = roomMap.clientWidth;
+      roomMapH = roomMap.clientHeight;
+    }
+    roomYuki.style.transform = 'translate3d(' + (yukiX * roomMapW).toFixed(1) + 'px,' +
+      (yukiY * roomMapH).toFixed(1) + 'px,0) scaleX(' + yukiFlip + ')';
+    roomYuki.style.setProperty('--yuki-bubble-flip', yukiFlip < 0 ? '-1' : '1');
+    var anchor = yukiAnchors[yukiFacing][frame] || yukiAnchors[yukiFacing][0];
+    var src = yukiFrames[yukiFacing][frame].src;
+    if (roomYukiSprite.src !== src) roomYukiSprite.src = src;
+    roomYukiSprite.style.transform = 'translate(' + (-anchor[0] / 48 * 100) + '%, ' + (-anchor[1] / 43 * 100) + '%)';
+    updateRoomDepth();
+  }
+
+  function stopYukiWalk() {
+    cancelAnimationFrame(yukiRaf);
+    yukiRaf = yukiLast = yukiStride = 0;
+    yukiTarget = null;
+  }
+
+  function yukiFaceToward(dx, dy) {
+    if (Math.abs(dx) > Math.abs(dy) * .7) {
+      yukiFacing = 'side_right';
+      yukiFlip = dx < 0 ? -1 : 1;
+    } else {
+      yukiFacing = dy < 0 ? 'back' : 'front';
+      yukiFlip = 1;
+    }
+  }
+
+  function walkYuki(now) {
+    yukiRaf = 0;
+    if (!yukiEnabled || yukiSleeping || state.scene !== ROOM) return;
+    if (!yukiTarget) {
+      paintYuki(yukiActionFrame);
+      return;
+    }
+    var dt = Math.min(.1, (now - (yukiLast || now - 16)) / 1000);
+    yukiLast = now;
+    var dx = yukiTarget.x - yukiX, dy = yukiTarget.y - yukiY;
+    var distance = Math.hypot(dx, dy * 2 / 3);
+    var step = dt * .62;
+    if (distance <= step) {
+      yukiX = yukiTarget.x;
+      yukiY = yukiTarget.y;
+      var arrive = yukiTarget.onArrive;
+      yukiTarget = null;
+      yukiLast = yukiStride = 0;
+      paintYuki(0);
+      if (arrive) arrive();
+      else scheduleYuki();
+      return;
+    }
+    var moveX = dx / distance * step, moveY = dy / distance * step;
+    yukiX = Math.max(.16, Math.min(.84, yukiX + moveX));
+    yukiY = Math.max(.49, Math.min(.93, yukiY + moveY));
+    if (yukiY < .61) yukiX = Math.min(yukiX, .79);
+    yukiFaceToward(dx, dy);
+    yukiStride += Math.hypot(moveX, moveY);
+    paintYuki(reduced ? 0 : 1 + Math.floor(yukiStride / .074) % 2);
+    yukiRaf = requestAnimationFrame(walkYuki);
+  }
+
+  function walkYukiTo(x, y, onArrive) {
+    if (!yukiEnabled || yukiSleeping || state.scene !== ROOM || roomSleeping) {
+      if (onArrive && yukiEnabled && !yukiSleeping && state.scene === ROOM) onArrive();
+      return;
+    }
+    stopYukiWalk();
+    if (reduced) {
+      yukiFaceToward(x - yukiX, y - yukiY);
+      yukiX = x;
+      yukiY = y;
+      paintYuki(0);
+      if (onArrive) onArrive();
+      return;
+    }
+    yukiTarget = { x: x, y: y, onArrive: onArrive };
+    yukiRaf = requestAnimationFrame(walkYuki);
+  }
+
+  function yukiEmote(frameName, text, duration) {
+    if (!yukiEnabled || yukiSleeping || state.scene !== ROOM) return;
+    stopYukiWalk();
+    clearTimeout(yukiActionTimer);
+    yukiActionFrame = yukiActions[frameName] || 0;
+    paintYuki(yukiActionFrame);
+    if (text) sayYuki(text, duration || 3400);
+    AudioFX.tick();
+    yukiActionTimer = setTimeout(function () {
+      yukiActionTimer = 0;
+      yukiActionFrame = 0;
+      if (yukiEnabled && !yukiSleeping && state.scene === ROOM) {
+        paintYuki(0);
+        scheduleYuki();
+      }
+    }, duration || 3400);
+  }
+
+  function yukiWander() {
+    var x = .18 + Math.random() * .64;
+    var y = .52 + Math.random() * .40;
+    if (y < .61) x = Math.min(x, .78);
+    walkYukiTo(x, y, function () {
+      if (Math.random() < .5) {
+        var item = yukiEmotes[Math.floor(Math.random() * yukiEmotes.length)];
+        yukiEmote(item.frame, item.text, 3400);
+      } else scheduleYuki();
+    });
+  }
+
+  function yukiApproach() {
+    var tx = roomX + (Math.random() - .5) * .18;
+    var ty = roomY + .015 + Math.random() * .055;
+    tx = Math.max(.16, Math.min(.84, tx));
+    ty = Math.max(.49, Math.min(.93, ty));
+    if (ty < .61) tx = Math.min(tx, .79);
+    walkYukiTo(tx, ty, function () {
+      if (!yukiEnabled || yukiSleeping || state.scene !== ROOM) return;
+      yukiFaceToward(roomX - yukiX, roomY - yukiY);
+      var line = yukiAffection[yukiAffectionIndex % yukiAffection.length];
+      yukiAffectionIndex++;
+      yukiEmote(line.frame, line.text, 4200);
+    });
+  }
+
+  function yukiGoToBed() {
+    if (roomSleeping || yukiSleeping) { scheduleYuki(); return; }
+    sayYuki('「倒头就睡！」', 2600);
+    clearTimeout(yukiActionTimer);
+    yukiActionTimer = setTimeout(function () {
+      yukiActionTimer = 0;
+      if (!yukiEnabled || yukiSleeping || roomSleeping || state.scene !== ROOM) { scheduleYuki(); return; }
+      walkYukiTo(.79, .62, function () {
+        if (!yukiEnabled || roomSleeping || state.scene !== ROOM) { scheduleYuki(); return; }
+        clearTimeout(yukiActionTimer);
+        yukiActionTimer = 0;
+        yukiActionFrame = 0;
+        yukiSleeping = true;
+        roomYuki.hidden = true;
+        roomYukiBedSleep.hidden = false;
+        roomYukiBubble.classList.remove('show');
+        syncRoomSleepVisual();
+        updateRoomDepth();
+        AudioFX.tick();
+        clearTimeout(yukiSleepTimer);
+        yukiSleepTimer = setTimeout(yukiWakeFromBed, 13000 + Math.random() * 5000);
+      });
+    }, 2800);
+  }
+
+  function yukiWakeFromBed() {
+    clearTimeout(yukiSleepTimer);
+    yukiSleepTimer = 0;
+    if (!yukiSleeping) return;
+    yukiSleeping = false;
+    roomYukiBedSleep.hidden = true;
+    syncRoomSleepVisual();
+    if (!yukiEnabled) { updateRoomDepth(); return; }
+    roomYuki.hidden = false;
+    yukiX = .79;
+    yukiY = .63;
+    yukiFacing = 'front';
+    yukiFlip = 1;
+    paintYuki(0);
+    if (state.scene === ROOM) {
+      sayYuki('「早哇言酱！」', 2600);
+      if (!roomSleeping) scheduleYuki(3000);
+    }
+  }
+
+  function scheduleYuki(delay) {
+    clearTimeout(yukiScheduleTimer);
+    yukiScheduleTimer = 0;
+    if (!yukiEnabled || yukiSleeping || state.scene !== ROOM || roomSleeping) return;
+    var wait = typeof delay === 'number' ? delay : 5000 + Math.random() * 5000;
+    yukiScheduleTimer = setTimeout(function () {
+      yukiScheduleTimer = 0;
+      startYukiBehavior();
+    }, wait);
+  }
+
+  function startYukiBehavior() {
+    if (!yukiEnabled || yukiSleeping || state.scene !== ROOM) return;
+    if (roomSleeping || state.busy) { scheduleYuki(900); return; }
+    var roll = Math.random();
+    if (roll < .32) yukiWander();
+    else if (roll < .56) yukiApproach();
+    else if (roll < .80) {
+      var item = yukiEmotes[Math.floor(Math.random() * yukiEmotes.length)];
+      yukiEmote(item.frame, item.text, 3400);
+    } else if (roll < .90) {
+      sayYuki('「吧唧吧唧」', 3000);
+      yukiWander();
+    } else yukiGoToBed();
+  }
+
+  function pauseYuki() {
+    clearTimeout(yukiScheduleTimer);
+    yukiScheduleTimer = 0;
+    clearTimeout(yukiActionTimer);
+    yukiActionTimer = 0;
+    stopYukiWalk();
+    roomYukiBubble.classList.remove('show');
+    yukiActionFrame = 0;
+    if (yukiEnabled && !yukiSleeping) paintYuki(0);
+    updateRoomDepth();
+  }
+
+  function resumeYuki() {
+    if (!yukiEnabled || state.scene !== ROOM) return;
+    if (yukiSleeping) {
+      roomYuki.hidden = true;
+      roomYukiBedSleep.hidden = false;
+      syncRoomSleepVisual();
+      updateRoomDepth();
+      return;
+    }
+    roomYuki.hidden = false;
+    paintYuki(yukiActionFrame);
+    if (!roomSleeping) scheduleYuki(2000);
+  }
+
+  function setYukiEnabled(enabled) {
+    yukiEnabled = !!enabled;
+    roomFriendToggle.setAttribute('aria-pressed', String(yukiEnabled));
+    clearTimeout(yukiScheduleTimer);
+    yukiScheduleTimer = 0;
+    clearTimeout(yukiActionTimer);
+    yukiActionTimer = 0;
+    clearTimeout(yukiSayTimer);
+    yukiSayTimer = 0;
+    clearTimeout(yukiSleepTimer);
+    yukiSleepTimer = 0;
+    stopYukiWalk();
+    roomYukiBubble.classList.remove('show');
+    roomYukiText.textContent = '';
+    yukiActionFrame = 0;
+    yukiSleeping = false;
+    roomYukiBedSleep.hidden = true;
+    syncRoomSleepVisual();
+    if (!yukiEnabled) {
+      roomYuki.hidden = true;
+      updateRoomDepth();
+      return;
+    }
+    yukiAffectionIndex = 0;
+    yukiX = .68;
+    yukiY = .72;
+    yukiFacing = 'front';
+    yukiFlip = 1;
+    roomYuki.hidden = false;
+    paintYuki(0);
+    if (state.scene === ROOM && !roomSleeping) {
+      sayYuki('「言酱言酱！」', 2800);
+      scheduleYuki(3000);
+    }
+  }
+
+  roomFriendToggle.addEventListener('click', function (event) {
+    event.stopPropagation();
+    if (state.busy) return;
+    setYukiEnabled(!yukiEnabled);
+    AudioFX.tick();
+  });
+
   function showRoomEmote(name) {
     var thinking = name === 'thinking';
     roomCharacter.classList.toggle('thinking', thinking);
@@ -2154,6 +2501,7 @@
     var src = roomFrames[roomFacing][frame].src;
     if (roomSprite.src !== src) roomSprite.src = src;
     roomSprite.style.transform = 'translate(' + (-anchor[0] / 48 * 100) + '%, ' + (-anchor[1] / 43 * 100) + '%)';
+    updateRoomDepth();
   }
   paintCharacter(0);
 
@@ -2241,11 +2589,15 @@
     paintCharacter(0);
   }
 
+  function syncRoomSleepVisual() {
+    roomScreen.classList.toggle('sleeping', !!(roomSleeping || yukiSleeping));
+  }
+
   function resetRoomSleep() {
     clearTimeout(roomBedTimer);
     roomBedTimer = 0;
     roomSleeping = false;
-    roomScreen.classList.remove('sleeping');
+    syncRoomSleepVisual();
     roomBedSleep.hidden = true;
     roomCharacter.hidden = false;
   }
@@ -2258,18 +2610,26 @@
       roomStops.forEach(function (stop) {
         if (stop.sleep) stop.outline.setAttribute('class', roomBedSeen ? 'flavor seen' : 'flavor');
       });
+      resumeYuki();
     }
   }
 
   function startRoomSleep(stop) {
+    if (yukiEnabled && yukiSleeping) {
+      hideRoomDetail();
+      roomThought.textContent = '「Yuki 正睡在床上，还是不要吵醒她吧。」';
+      AudioFX.tick();
+      return;
+    }
     clearTimeout(roomDetailTimer);
     hideRoomDetail();
     clearRoomAction();
     setRoomMenu(false);
+    pauseYuki();
     roomBedSeen = true;
     saveState();
     roomSleeping = true;
-    roomScreen.classList.add('sleeping');
+    syncRoomSleepVisual();
     roomBedSleep.hidden = false;
     roomCharacter.hidden = true;
     stop.outline.setAttribute('class', 'flavor seen active');
@@ -2681,6 +3041,7 @@
     });
     var jobs = Array.from(images.values(), function (img) { return img.decode(); });
     Object.values(roomFrames).forEach(function (frames) { frames.forEach(function (img) { jobs.push(img.decode()); }); });
+    Object.values(yukiFrames).forEach(function (frames) { frames.forEach(function (img) { jobs.push(img.decode()); }); });
     if (document.fonts) {
       document.fonts.forEach(function (face) {
         if (/Noto Serif SC/i.test(face.family)) face.load().catch(function () {});

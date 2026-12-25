@@ -572,6 +572,98 @@ async function testAllHolidayScenes(browser) {
   console.log('✓ all holiday room scenes load without caching selection');
 }
 
+async function testYukiFriend(browser) {
+  const { context, page, errors } = await openPage(browser);
+  try {
+    await enterRoom(page);
+    const toggle = page.locator('#roomFriendToggle');
+    const toggleBox = await toggle.boundingBox();
+    assert(toggleBox.width >= 44 && toggleBox.height >= 44, 'friend toggle is at least 44px');
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#roomYuki').isHidden(), true);
+    assert.equal(await page.locator('#roomYukiBedSleep').isHidden(), true);
+
+    await page.evaluate(() => { Math.random = () => 0.45; });
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#roomYuki').isVisible(), true);
+    assert.equal(await page.evaluate(() => {
+      const img = document.querySelector('#roomYukiSprite');
+      return img.complete && img.naturalWidth === 48;
+    }), true);
+    await page.waitForFunction(() => {
+      const bubble = document.querySelector('#roomYukiBubble');
+      const text = document.querySelector('#roomYukiText').textContent;
+      return bubble.classList.contains('show') && text.includes('言酱超可爱');
+    }, null, { timeout: 8000 });
+    const depth = await page.evaluate(() => {
+      const map = document.querySelector('#roomMap');
+      const yOf = id => new DOMMatrix(getComputedStyle(document.querySelector(id)).transform).m42 / map.clientHeight;
+      return {
+        yanY: yOf('#roomCharacter'),
+        yukiY: yOf('#roomYuki'),
+        yanZ: Number(getComputedStyle(document.querySelector('#roomCharacter')).zIndex),
+        yukiZ: Number(getComputedStyle(document.querySelector('#roomYuki')).zIndex)
+      };
+    });
+    assert(depth.yukiY > depth.yanY, 'Yuki stands lower than Yan');
+    assert(depth.yukiZ > depth.yanZ, 'lower character draws in front');
+
+    await page.waitForFunction(() => document.querySelector('#roomYukiText').textContent.includes('摸摸头'), null, { timeout: 22000 });
+
+    await page.reload();
+    await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+    assert.equal(await page.locator('#roomFriendToggle').getAttribute('aria-pressed'), 'false');
+    await enterRoom(page);
+    assert.equal(await page.locator('#roomYuki').isHidden(), true);
+    assert.equal(await page.locator('#roomYukiBedSleep').isHidden(), true);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+  console.log('✓ Yuki friend toggle, affection lines, depth order and no persistence');
+
+  const bed = await openPage(browser);
+  try {
+    await enterRoom(bed.page);
+    await bed.page.evaluate(() => { Math.random = () => 0.99; });
+    await bed.page.locator('#roomFriendToggle').click();
+    await bed.page.waitForFunction(() => !document.querySelector('#roomYukiBedSleep').hidden, null, { timeout: 8000 });
+    assert.equal(await bed.page.locator('#roomYuki').isHidden(), true);
+    assert.equal(await bed.page.locator('.room-screen').evaluate(el => el.classList.contains('sleeping')), true);
+    assert.equal(await bed.page.evaluate(() => {
+      const img = document.querySelector('#roomYukiBedSleep');
+      return img.complete && img.naturalWidth === 1024;
+    }), true);
+    const bedRatio = await bed.page.evaluate(() => {
+      const map = document.querySelector('#roomMap').getBoundingClientRect();
+      const sprite = document.querySelector('#roomYukiBedSleep').getBoundingClientRect();
+      return sprite.width / map.width;
+    });
+    assert(bedRatio < 0.34, 'Yuki bed is scaled to match the room');
+    await bed.page.locator('#roomMap').getByRole('button', { name: '床', exact: true }).click();
+    await bed.page.waitForFunction(() => document.querySelector('#roomThought').textContent.includes('Yuki'), null, { timeout: 6000 });
+    assert.equal(await bed.page.locator('#roomBedSleep').isHidden(), true);
+    assert.equal(await bed.page.locator('.room-screen').evaluate(el => el.classList.contains('sleeping')), true);
+    assert.equal(await bed.page.locator('#roomYukiBedSleep').isVisible(), true);
+
+    await bed.page.reload();
+    await bed.page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+    await enterRoom(bed.page);
+    await bed.page.locator('#roomMap').getByRole('button', { name: '床', exact: true }).click();
+    await bed.page.waitForFunction(() => !document.querySelector('#roomBedSleep').hidden);
+    await bed.page.evaluate(() => { Math.random = () => 0.99; });
+    await bed.page.locator('#roomFriendToggle').click();
+    await bed.page.waitForTimeout(3200);
+    assert.equal(await bed.page.locator('#roomYukiBedSleep').isHidden(), true);
+    assert.equal(await bed.page.locator('.room-screen').evaluate(el => el.classList.contains('sleeping')), true);
+    assert.deepEqual(bed.errors, []);
+  } finally {
+    await bed.context.close();
+  }
+  console.log('✓ Yuki can sleep in bed and blocks Yan from using the bed');
+}
+
 (async () => {
   const browser = await launch();
   try {
@@ -583,6 +675,7 @@ async function testAllHolidayScenes(browser) {
     await testHolidaySchedule(browser);
     await testRoomSceneSelect(browser);
     await testAllHolidayScenes(browser);
+    await testYukiFriend(browser);
     console.log('All Lethe smoke tests passed.');
   } finally {
     await browser.close();
